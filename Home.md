@@ -4,15 +4,29 @@ BirdNET-Go is a application inspired by BirdNET-Pi and BirdNET Analyzer, it aims
 
 ### BirdNET-Go features
 
-* Audio analysis based on BirdNET model
+* Audio analysis based on BirdNET 2.4 tflite model
 * Runs on Windows, Linux (inc. Raspberry Pi) and macOS
 * File analysis support for WAV files
-* Realtime analysis of soundcard capture
+* 24/7 realtime analysis of soundcard capture
 * Analysis output to Raven table, csv file, SQLite or MySQL
 * Realtime analysis output compatible with OBS chat log input for wildlife streams
 * Birdweather API support on realtime analysis
 * Localized species labels thanks to translations by @patlevin
 * Minimal runtime dependencies, BirdNET TensorFlow Lite model is embedded in executable
+
+### Supported platforms
+
+BirdNET-Go has been tested to work on
+
+* Raspberry Pi 3B+ with 512MB RAM
+* Raspberry Pi 4B with 4GB RAM
+* Intel NUC running Windows 10
+* Intel desktop PC running Windows 11
+* Intel MacBook Pro
+
+For 24/7 realtime detection Raspberry Pi 3B+ is more than enough, it can process 3 second segments in ~500ms.
+
+BirdNET tflite model does not support TPU accelerators such as Coral.
 
 ### Installation
 
