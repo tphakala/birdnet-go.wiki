@@ -48,22 +48,30 @@ node:
   timeas24h: true
 ```
 
-Value of (**node name:**) is saved in database for each detection which allows identifying source node in multi node setups sharing same database.
+Value of (**node name**) is saved in database for each detection which allows identifying source node in multi node setups sharing same database.
 
 Setting (**node locale**) controls which translations are used for common names of birds in output. Valid locales are documented here [Supported Locales](https://github.com/tphakala/birdnet-go/wiki/BirdNET%E2%80%90Go-Guide#supported-locales-for-species-labels)
 
 Setting (**node threads**) controls the number of CPU threads used by the TensorFlow Lite runtime. A setting of 0 utilizes all available CPU threads. Valid values range from 1 to the number of CPU cores on the system. If the value exceeds the number of CPU cores available on the system, it is capped at the system's CPU count.
 
+Setting (**node timeas24h: true**) ensures that output timestamps are in the 24-hour format. Setting it to false is intended to use the 12-hour format, but this feature is not yet implemented.
+
 ```
 birdnet:
-  sensitivity: 1.5
+  sensitivity: 1.0
   threshold: 0.75
   overlap: 0.0
-  latitude: 61.845
-  longitude: 25.487
+  latitude: 00.000
+  longitude: 00.000
 ```
 
-Setting (**node timeas24h: true**) ensures that output timestamps are in the 24-hour format. Setting it to false is intended to use the 12-hour format, but this feature is not yet implemented.
+Setting (**birdnet sensitivity**) controls sigmoid sensitivity of prediction in BirdNET model, valid values are from 0.0 to 1.5, higher value makes model more sensitive.
+
+Setting (**birdnet threshold**) controls minimum confidence of prediction result to be recorded for output, valid values are from 0.0 to 1.0. Low value may cause lot of incorrect detections, high value may cause model to miss many detections.
+
+Setting (**birdnet overlap**) is not used for real-time detection.
+
+The (**birdnet latitude**) and (**birdnet longitude**) settings enable location-based species occurrence filtering. This feature helps to exclude non-native species from your region in the results, thereby reducing incorrect detections. Setting these values to 00.000 disables location-based filtering. Valid values for these settings are required if Birdweather uploads are enabled.
 
 ## Configuring output
 
