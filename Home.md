@@ -1,3 +1,3 @@
 BirdNET-Go Documentation
 
-Please browse topics from right side menu
+Please browse topics from right side pages menu
