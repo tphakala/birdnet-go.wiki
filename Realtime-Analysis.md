@@ -46,13 +46,6 @@ node:
   locale: en
   threads: 0
   timeas24h: true
-
-birdnet:
-  sensitivity: 1.5
-  threshold: 0.75
-  overlap: 0.0
-  latitude: 61.845
-  longitude: 25.487
 ```
 
 Value of (**node name:**) is saved in database for each detection which allows identifying source node in multi node setups sharing same database.
@@ -60,6 +53,15 @@ Value of (**node name:**) is saved in database for each detection which allows i
 Setting (**node locale**) controls which translations are used for common names of birds in output. Valid locales are documented here [Supported Locales](https://github.com/tphakala/birdnet-go/wiki/BirdNET%E2%80%90Go-Guide#supported-locales-for-species-labels)
 
 Setting (**node threads**) controls the number of CPU threads used by the TensorFlow Lite runtime. A setting of 0 utilizes all available CPU threads. Valid values range from 1 to the number of CPU cores on the system. If the value exceeds the number of CPU cores available on the system, it is capped at the system's CPU count.
+
+```
+birdnet:
+  sensitivity: 1.5
+  threshold: 0.75
+  overlap: 0.0
+  latitude: 61.845
+  longitude: 25.487
+```
 
 Setting (**node timeas24h: true**) ensures that output timestamps are in the 24-hour format. Setting it to false is intended to use the 12-hour format, but this feature is not yet implemented.
 
