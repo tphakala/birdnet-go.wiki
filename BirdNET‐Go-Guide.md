@@ -1,30 +1,30 @@
-BirdNET-Go is a application inspired by BirdNET-Pi and BirdNET Analyzer, it aims to be high performance and simple to deploy alternative for both of these. 
+BirdNET-Go is an application inspired by BirdNET-Pi and BirdNET Analyzer. It aims to be a high-performance and easy-to-deploy alternative to both of these.
 
-## BirdNET-Go features
+### BirdNET-Go Features
 
-* Audio analysis based on BirdNET 2.4 tflite model
-* Runs on Windows, Linux (inc. Raspberry Pi) and macOS
-* File analysis support for WAV files
-* 24/7 realtime analysis of soundcard capture
-* Analysis output to Raven table, csv file, SQLite or MySQL
-* Realtime analysis output compatible with OBS chat log input for wildlife streams
-* Birdweather API support on realtime analysis
-* Localized species labels thanks to translations by @patlevin
-* Minimal runtime dependencies, BirdNET TensorFlow Lite model is embedded in executable
+* Audio analysis based on the BirdNET 2.4 tflite model.
+* Compatible with Windows, Linux (including Raspberry Pi), and macOS.
+* Supports file analysis for WAV files.
+* Offers 24/7 real-time analysis of soundcard capture.
+* Analysis output options: Raven table, CSV file, SQLite, or MySQL database.
+* Real-time analysis output compatible with OBS chat log input for wildlife streams.
+* Includes Birdweather API support for real-time analysis.
+* Localized species labels, thanks to translations by Patrick Levin
+* Minimal runtime dependencies; the BirdNET TensorFlow Lite model is embedded in the executable.
 
-### Supported platforms
+### Supported Platforms
 
-BirdNET-Go has been tested to work on
+BirdNET-Go has been successfully tested on:
 
-* Raspberry Pi 3B+ with 512MB RAM
-* Raspberry Pi 4B with 4GB RAM
-* Intel NUC running Windows 10
-* Intel desktop PC running Windows 11
-* Intel MacBook Pro
+* Raspberry Pi 3B+ with 512MB RAM.
+* Raspberry Pi 4B with 4GB RAM.
+* Intel NUC running Windows 10.
+* Intel desktop PC running Windows 11.
+* Intel MacBook Pro.
 
-For 24/7 realtime detection Raspberry Pi 3B+ is more than enough, it can process 3 second segments in ~500ms.
+For 24/7 real-time detection, the Raspberry Pi 3B+ is more than sufficient. It can process 3-second segments in approximately 500ms.
 
-TPU accelerators such as Coral.AI are not supported due to incompatibility with BirdNET tflite model.
+Note: TPU accelerators such as Coral.AI are not supported due to incompatibility with the BirdNET tflite model.
 
 ## Installation
 
