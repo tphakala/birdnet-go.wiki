@@ -36,7 +36,7 @@ In addition to BirdNET-Go executable you also need TensorFlow Lite C library whi
 * On macOS **libtensorflowlite_c.dylib** to **/usr/local/lib**
 * On Windows copy **libtensorflowlite_c.so** to BirdNET-Go executable directory or any other directory in system PATH
 
-### Configuration
+## Configuration
 
 BirdNET-Go accepts several settings from command line but main configuration method is through configuration file which is created when birdnet-go is first run
 
