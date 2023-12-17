@@ -48,7 +48,7 @@ On Linux and macOS default and primary location for configuration file is **$HOM
 
 On Windows default and primary configuration file location is config.yaml in birdnet-go.exe installation directory, secondary location is **C:\User\username\AppData\Local\birdnet-go\config.yaml**
 
-Default configuration file
+#### Default configuration file
 
 ```
 # BirdNET-Go configuration
@@ -72,14 +72,14 @@ birdnet:
 
 # Realtime processing settings
 realtime:
-  processingtime: false # true to report processing time for each prediction
+  processingtime: false         # true to report processing time for each prediction
   audioexport:
     enabled: false 		# true to export audio clips containing indentified bird calls
     path: clips/   		# path to audio clip export directory
     type: wav      		# audio file type, wav, mp3 or flac
   log:
     enabled: false		# true to enable OBS chat log
-    path: birdnet.txt	# path to OBS chat log
+    path: birdnet.txt	        # path to OBS chat log
     interval: 15		# minimum interval between repeating log messages in seconds
   birdweather:
     enabled: false		# true to enable birdweather uploads
@@ -97,13 +97,44 @@ output:
   # if both are enabled, SQLite will be used.
   sqlite:
     enabled: false		# true to enable sqlite output
-    path: birdnet.db	# path to sqlite database
+    path: birdnet.db	        # path to sqlite database
   mysql:
     enabled: false		# true to enable mysql output
-    username: birdnet	# mysql database username
-    password: secret	# mysql database user password
-    database: birdnet	# mysql database name
+    username: birdnet	        # mysql database username
+    password: secret	        # mysql database user password
+    database: birdnet	        # mysql database name
     host: localhost		# mysql database host
     port: 3306			# mysql database port
 ```
 
+#### Supported locales for species labels
+
+	af: Afrikaans
+	ca: Catalan
+	cs: Czech
+	zh: Chinese
+	hr: Croatian
+	da: Danish
+	nl: Dutch
+	en: English
+	et: Estonian
+	fi: Finnish
+	fr: French
+	de: German
+	hu: Hungarian
+	is: Icelandic
+	id: Indonesia
+	it: Italian
+	ja: Japanese
+	lv: Latvian
+	lt: Lithuania
+	no: Norwegian
+	pl: Polish
+	pt: Portugues
+	ru: Russian
+	sk: Slovak
+	sl: Slovenian
+	es: Spanish
+	sv: Swedish
+	th: Thai
+	uk: Ukrainian
