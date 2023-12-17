@@ -26,7 +26,7 @@ BirdNET-Go has been tested to work on
 
 For 24/7 realtime detection Raspberry Pi 3B+ is more than enough, it can process 3 second segments in ~500ms.
 
-BirdNET tflite model does not support TPU accelerators such as Coral.
+TPU accelerators such as Coral.AI are not supported due to incompatibility with BirdNET tflite model.
 
 ### Installation
 
@@ -47,3 +47,63 @@ Configuration file location is operating system depended and there is alternativ
 On Linux and macOS default and primary location for configuration file is **$HOME/.config/birdnet-go/config.yaml** for user specific deployment, alternative location is **/etc/birdnet-go/config.yaml** for system wide deployment.
 
 On Windows default and primary configuration file location is config.yaml in birdnet-go.exe installation directory, secondary location is **C:\User\username\AppData\Local\birdnet-go\config.yaml**
+
+Default configuration file
+
+```
+# BirdNET-Go configuration
+
+debug: false			# print debug messages, can help with problem solving
+
+# Node specific settings
+node:
+  name: BirdNET-Go		# name of node, can be used to identify source of notes
+  locale: en			# language to use for labels
+  timeas24h: true		# true for 24-hour time format, false for 12-hour time format
+  threads: 0			# 0 to use all available CPU threads
+
+# BirdNET model specific settings
+birdnet:
+  sensitivity: 1.0		# sigmoid sensitivity, 0.1 to 1.5
+  threshold: 0.8		# threshold for prediction confidence to report, 0.0 to 1.0
+  overlap: 0.0			# overlap between chunks, 0.0 to 2.9
+  latitude: 00.000		# latitude of recording location for prediction filtering
+  longitude: 00.000		# longitude of recording location for prediction filtering
+
+# Realtime processing settings
+realtime:
+  processingtime: false # true to report processing time for each prediction
+  audioexport:
+    enabled: false 		# true to export audio clips containing indentified bird calls
+    path: clips/   		# path to audio clip export directory
+    type: wav      		# audio file type, wav, mp3 or flac
+  log:
+    enabled: false		# true to enable OBS chat log
+    path: birdnet.txt	# path to OBS chat log
+    interval: 15		# minimum interval between repeating log messages in seconds
+  birdweather:
+    enabled: false		# true to enable birdweather uploads
+    debug: false		# true to enable birdweather api debug mode
+    id: 00000			# birdweather ID
+    threshold: 0.9		# threshold of prediction confidence for uploads, 0.0 to 1.0
+
+# Ouput settings
+output:
+  file:
+    enabled: true		# true to enable file output for file and directory analysis
+    path: output/		# path to output directory
+    type: table			# ouput format, Raven table or csv
+  # Only one database is supported at a time
+  # if both are enabled, SQLite will be used.
+  sqlite:
+    enabled: false		# true to enable sqlite output
+    path: birdnet.db	# path to sqlite database
+  mysql:
+    enabled: false		# true to enable mysql output
+    username: birdnet	# mysql database username
+    password: secret	# mysql database user password
+    database: birdnet	# mysql database name
+    host: localhost		# mysql database host
+    port: 3306			# mysql database port
+```
+
