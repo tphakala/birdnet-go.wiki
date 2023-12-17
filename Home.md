@@ -1,4 +1,4 @@
-BirdNET-Go Guide
+# BirdNET-Go Guide
 
 BirdNET-Go is a application inspired by BirdNET-Pi and BirdNET Analyzer, it aims to be high performance and simple to deploy alternative for both of these. 
 
