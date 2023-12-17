@@ -44,7 +44,9 @@ Selection       View    Channel Begin File      Begin Time (s)  End Time (s)    
 
 ### Realtime analysis
 
-Realtime analysis requires audio capture device from which audio is ingested for analysis, input audio format should be 16 bit, 48000 hz, stereo input is downmixed to 1 channel. Realtime analysis works by reading PCM audio to internal buffer, this buffer is read by another thread as sliding window buffer in 1.5 second intervals until 3 seconds of unprocessed audio is captured. 3 second chunks are fed to BirdNET model for analysis.
+Realtime analysis requires audio capture device from which audio is ingested for analysis, input audio format should be 16 bit, 48000 hz, stereo input fine as it is downmixed to 1 channel within BirdNET-Go. Mismatching capture settings may reduce analysis accuracy.
+
+Realtime analysis works by reading PCM audio to internal buffer, this buffer is read by another thread as sliding window buffer in 1.5 second intervals until 3 seconds of unprocessed audio is captured. 3 second chunks are fed to BirdNET model for analysis.
 
 Results of realtime analysis can be saved to log file and SQLite or MySQL database. Log file format is suitable to be used as chat log overlay in [Open Broadcaster Software](https://obsproject.com/fi) for wildlife streams etc. Database is suitable for BirdNET-Pi like interface for visualizing bird observations.
 
@@ -78,7 +80,7 @@ default-sample-rate = 48000
 
 ##### Configuring Recording device properties on Windows
 
-Make sure that recording device is set to 16 bit 48000 hz mode, 2 channel source is downmixed to 1 channel internally in BirdNET-Go.
+Make sure that recording device is set to 16 bit 48000 hz mode, 2 channel source is downmixed to 1 channel internally in BirdNET-Go. I also recommend unchecking "Allow applications to take exclusive control of this device" especially if you plan to run OBS on same system.
 
 ![windows_recording_properties](https://github.com/tphakala/birdnet-go/assets/7030001/f994f01a-7614-428d-b7e5-eca274261889)
 
