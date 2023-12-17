@@ -187,9 +187,43 @@ Selection       View    Channel Begin File      Begin Time (s)  End Time (s)    
 
 ### Realtime analysis
 
-Realtime analysis requires audio capture device from which audio is ingested for analysis. Realtime analysis works by reading PCM audio to internal buffer, this buffer is read by another thread as sliding window buffer in 1.5 second intervals until 3 seconds of unprocessed audio is captured. 3 second chunks are fed to BirdNET model for analysis.
+Realtime analysis requires audio capture device from which audio is ingested for analysis, input audio format should be 16 bit, 48000 hz, stereo input is downmixed to 1 channel. Realtime analysis works by reading PCM audio to internal buffer, this buffer is read by another thread as sliding window buffer in 1.5 second intervals until 3 seconds of unprocessed audio is captured. 3 second chunks are fed to BirdNET model for analysis.
 
 Results of realtime analysis can be saved to log file and SQLite or MySQL database. Log file format is suitable to be used as chat log overlay in [Open Broadcaster Software](https://obsproject.com/fi) for wildlife streams etc. Database is suitable for BirdNET-Pi like interface for visualizing bird observations.
+
+#### Setting up audio device
+
+BirdNET-Go uses miniaudio library for audio device access, supported audio backends for miniaudio are 
+
+Linux
+* ALSA
+* Pulse Audio
+* JACK
+
+Windows
+* WASAPI
+* DirectSound
+* WinMM
+
+macOS
+* Core Audio
+
+On Linux I have tested ALSA and Pulse Audio, of which latter is recommended.
+
+##### Configuring Pulse Audio on Linux
+
+Make sure Pulse Audio is installed on your system and set Pulse Audio to output 16bit 48000 hz audio by editing /etc/pulse/daemon.conf to contain following
+
+```
+default-sample-format = s16le
+default-sample-rate = 48000
+```
+
+##### Configuring Recording device properties on Windows
+
+Make sure that recording device is set to 16 bit 48000 hz mode, 2 channel source is downmixed to 1 channel internally in BirdNET-Go.
+
+![windows_recording_properties](https://github.com/tphakala/birdnet-go/assets/7030001/f994f01a-7614-428d-b7e5-eca274261889)
 
 #### Birdweather support
 
