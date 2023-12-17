@@ -50,6 +50,8 @@ On Windows default and primary configuration file location is config.yaml in bir
 
 #### Default configuration file
 
+The configuration file uses the YAML format, which does not recognize tabs as indentation.
+
 ```
 # BirdNET-Go configuration
 
