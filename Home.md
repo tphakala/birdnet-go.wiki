@@ -28,6 +28,8 @@ In addition to BirdNET-Go executable you also need TensorFlow Lite C library whi
 
 BirdNET-Go accepts several settings from command line but main configuration method is through configuration file which is created when birdnet-go is first run
 
-Configuration file location is operating system depended and there is alternative locations for user preference. On Linux and macOS default and primary location for configuration file is **$HOME/.config/birdnet-go/config.yaml** for user specific deployment, alternative location is **/etc/birdnet-go/config.yaml** for system wide deployment.
+Configuration file location is operating system depended and there is alternative locations for user preference.
+
+On Linux and macOS default and primary location for configuration file is **$HOME/.config/birdnet-go/config.yaml** for user specific deployment, alternative location is **/etc/birdnet-go/config.yaml** for system wide deployment.
 
 On Windows default and primary configuration file location is config.yaml in birdnet-go.exe installation directory, secondary location is **C:\User\username\AppData\Local\birdnet-go\config.yaml**
