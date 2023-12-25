@@ -8,17 +8,17 @@ Results of real-time analysis can be saved to a log file and to SQLite or MySQL 
 
 BirdNET-Go uses miniaudio library for audio device access, supported audio backends for miniaudio are 
 
-Linux
+### Linux
 * ALSA
 * Pulse Audio
 * JACK
 
-Windows
+### Windows
 * WASAPI
 * DirectSound
 * WinMM
 
-macOS
+### macOS
 * Core Audio
 
 On Linux I have tested ALSA and Pulse Audio, of which latter is recommended.
@@ -118,11 +118,9 @@ Enabling the SQLite option (**sqlite enabled: true**) allows real-time detection
 
 Enabling the MySQL option (**mysql enabled: true**) allows real-time detection results to be stored in a MySQL database. Please note that if both SQLite and MySQL are set to enabled, only the SQLite output will be used.
 
+## BirdWeather support
 
-
-## Birdweather support
-
-BirdNET-Go supports Birdweather API for uploading captured audio clips and BirdNET results to birdweather.com. For Birdweather API access you need a token which can be requested by email from tim@birdweather.com. You can use following template for token request
+BirdNET-Go supports BirdWeather API for uploading captured audio clips and BirdNET results to birdweather.com. For Birdweather API access you need a token which can be requested by email from tim@birdweather.com. You can use following template for token request
 
 ```
 Hi, Tim, and thank you so much for BirdWeather.com!
