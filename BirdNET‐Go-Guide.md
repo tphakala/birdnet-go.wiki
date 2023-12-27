@@ -76,6 +76,7 @@ birdnet:
 
 # Realtime processing settings
 realtime:
+  interval: 15		        # minimum interval between repeating detections
   processingtime: false         # true to report processing time for each prediction
   audioexport:
     enabled: false 		# true to export audio clips containing indentified bird calls
@@ -84,7 +85,6 @@ realtime:
   log:
     enabled: false		# true to enable OBS chat log
     path: birdnet.txt	        # path to OBS chat log
-    interval: 15		# minimum interval between repeating log messages in seconds
   birdweather:
     enabled: false		# true to enable birdweather uploads
     debug: false		# true to enable birdweather api debug mode
