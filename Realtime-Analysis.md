@@ -94,7 +94,7 @@ Interval setting reduces log flooding by setting a minimum interval, in seconds,
 
 Setting (**processingtime: true**) prints the time it took for BirdNET analysis to process a 3-second audio chunk. These values should range from 50ms to 550ms, depending on the hardware you are running BirdNET-Go on. As long as the processingtime is less than 1500ms, audio is processed quickly enough to keep up with real-time capture and analysis.
 
-Setting (**audioexport enabled: true**) allows 3-second audio clips containing identified bird calls to be saved to disk. The supported audio formats on Linux are WAV, FLAC, and MP3. On Windows, only WAV is supported due to library constraints. The default path for audio clip exports is **clips**, which is relative to the directory where BirdNET-Go is executed.
+Setting (**audioexport enabled: true**) allows 3-second audio clips containing identified bird calls to be saved to disk. Only WAV audio format type is supported for now. The default path for audio clip exports is **clips**, which is relative to the directory where BirdNET-Go is executed.
 
 Setting (**log enabled: true**) saves the timestamp and common name of identified birds to a log file, which can be used as a chat log overlay in OBS. 
 
