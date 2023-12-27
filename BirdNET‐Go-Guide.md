@@ -2,25 +2,26 @@ BirdNET-Go is an application inspired by BirdNET-Pi and BirdNET Analyzer. It aim
 
 ### BirdNET-Go Features
 
-* Audio analysis based on the BirdNET 2.4 tflite model.
-* Compatible with Windows, Linux (including Raspberry Pi), and macOS.
-* Supports file analysis for WAV files.
-* Offers 24/7 real-time analysis of soundcard capture.
-* Analysis output options: Raven table, CSV file, SQLite, or MySQL database.
-* Real-time analysis output compatible with OBS chat log input for wildlife streams.
-* Includes Birdweather API support for real-time analysis.
+* Audio analysis based on the BirdNET 2.4 tflite model
+* 24/7 real-time analysis of soundcard capture
+* Real-time analysis output compatible with OBS chat log input for wildlife streams
+* BirdWeather API support for real-time analysis
+* File analysis of WAV files
+* Analysis output options: Raven table, CSV file, SQLite, or MySQL database
 * Localized species labels, thanks to translations by Patrick Levin
-* Minimal runtime dependencies; the BirdNET TensorFlow Lite model is embedded in the executable.
+* Runs on Windows, Linux (including Raspberry Pi), and macOS
+* Minimal runtime dependencies; the BirdNET TensorFlow Lite model and other supporting files are embedded in the executable
 
 ### Supported Platforms
 
 BirdNET-Go has been successfully tested on:
 
-* Raspberry Pi 3B+ with 512MB RAM.
-* Raspberry Pi 4B with 4GB RAM.
-* Intel NUC running Windows 10.
-* Intel desktop PC running Windows 11.
-* Intel MacBook Pro.
+* Raspberry Pi 3B+ with 512MB RAM
+* Raspberry Pi 4B with 4GB RAM
+* Raspberry Pi 5 with 4GB RAM
+* Intel NUC running Windows 10
+* Intel desktop PC running Windows 11
+* Intel MacBook Pro
 
 For 24/7 real-time detection, the Raspberry Pi 3B+ is more than sufficient. It can process 3-second segments in approximately 500ms.
 
@@ -54,6 +55,7 @@ The configuration file uses the YAML format, which does not recognize tabs as in
 
 ```
 # BirdNET-Go configuration
+# Paths support environment variables such as $HOME and %appdata%
 
 debug: false			# print debug messages, can help with problem solving
 
