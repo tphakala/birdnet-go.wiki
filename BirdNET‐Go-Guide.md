@@ -1,6 +1,8 @@
+# BirdNET-Go
+
 BirdNET-Go is an application inspired by BirdNET-Pi and BirdNET Analyzer. It aims to be a high-performance and easy-to-deploy alternative to both of these.
 
-### BirdNET-Go Features
+## BirdNET-Go Features
 
 * Audio analysis based on the BirdNET 2.4 tflite model
 * 24/7 real-time analysis of soundcard capture
@@ -8,11 +10,19 @@ BirdNET-Go is an application inspired by BirdNET-Pi and BirdNET Analyzer. It aim
 * BirdWeather API support for real-time analysis
 * File analysis of WAV files
 * Analysis output options: Raven table, CSV file, SQLite, or MySQL database
-* Localized species labels, thanks to translations by Patrick Levin
+* Localized species labels, with extensive language support (over 30 languages)
 * Runs on Windows, Linux (including Raspberry Pi), and macOS
 * Minimal runtime dependencies; the BirdNET TensorFlow Lite model and other supporting files are embedded in the executable
+* Web dashboard with visualization capabilities
+* Weather integration through OpenWeather or Yr.no
+* MQTT support for IoT integration
+* Advanced audio processing with equalizer filters
+* Privacy and dog bark filtering capabilities
+* Dynamic threshold adjustment for better detection
+* OAuth2 authentication options for security
+* Telemetry support with Prometheus-compatible endpoint
 
-### Supported Platforms
+## Supported Platforms
 
 BirdNET-Go has been successfully tested on:
 
@@ -41,104 +51,355 @@ In addition to BirdNET-Go executable you also need TensorFlow Lite C library whi
 
 ## Configuration
 
-BirdNET-Go accepts several settings from command line but main configuration method is through configuration file which is created when birdnet-go is first run
+BirdNET-Go accepts several settings from command line but main configuration method is through configuration file which is created when birdnet-go is first run.
 
-Configuration file location is operating system depended and there is alternative locations for user preference.
+### Configuration File Locations
 
-On Linux and macOS default and primary location for configuration file is **$HOME/.config/birdnet-go/config.yaml** for user specific deployment, alternative location is **/etc/birdnet-go/config.yaml** for system wide deployment.
+Configuration file location is operating system dependent and there are alternative locations for user preference.
 
-On Windows default and primary configuration file location is config.yaml in birdnet-go.exe installation directory, secondary location is **C:\User\username\AppData\Local\birdnet-go\config.yaml**
+On Linux and macOS:
+- Default and primary location: **$HOME/.config/birdnet-go/config.yaml**
+- Alternative location (system-wide): **/etc/birdnet-go/config.yaml**
 
-#### Default configuration file
+On Windows:
+- Default and primary location: **config.yaml** in the birdnet-go.exe installation directory
+- Secondary location: **C:\User\username\AppData\Local\birdnet-go\config.yaml**
 
-The configuration file uses the YAML format, which does not recognize tabs as indentation.
+### Configuration File Format
 
-```
+The configuration file uses the YAML format, which does not recognize tabs as indentation. Below is a comprehensive breakdown of the available configuration options based on the code analysis:
+
+```yaml
 # BirdNET-Go configuration
 # Paths support environment variables such as $HOME and %appdata%
 
-debug: false			# print debug messages, can help with problem solving
+debug: false  # Enable debug messages for troubleshooting
 
-# Node specific settings
-node:
-  name: BirdNET-Go		# name of node, can be used to identify source of notes
-  locale: en			# language to use for labels
-  timeas24h: true		# true for 24-hour time format, false for 12-hour time format
-  threads: 0			# 0 to use all available CPU threads
+# Main application settings
+main:
+  name: BirdNET-Go  # Name of this node, used to identify the source of notes
+  timeas24h: true   # true for 24-hour time format, false for 12-hour time format
+  log:
+    enabled: false  # Enable main application logging
+    path: logs/birdnet.log  # Path to log file
+    rotation: daily  # Log rotation type: daily, weekly, or size
+    maxsize: 10485760  # Maximum log size in bytes for size rotation (10MB)
+    rotationday: Sunday  # Day of the week for weekly rotation
 
 # BirdNET model specific settings
 birdnet:
-  sensitivity: 1.0		# sigmoid sensitivity, 0.1 to 1.5
-  threshold: 0.8		# threshold for prediction confidence to report, 0.0 to 1.0
-  overlap: 0.0			# overlap between chunks, 0.0 to 2.9
-  latitude: 00.000		# latitude of recording location for prediction filtering
-  longitude: 00.000		# longitude of recording location for prediction filtering
+  debug: false  # Enable debug mode for BirdNET functionality
+  sensitivity: 1.0  # Sigmoid sensitivity, 0.1 to 1.5
+  threshold: 0.8  # Threshold for prediction confidence to report, 0.0 to 1.0
+  overlap: 0.0  # Overlap between chunks, 0.0 to 2.9
+  latitude: 00.000  # Latitude of recording location for prediction filtering
+  longitude: 00.000  # Longitude of recording location for prediction filtering
+  threads: 0  # Number of CPU threads to use (0 = use all available)
+  locale: en-uk  # Language to use for labels
+  modelpath: ""  # Path to external model file (empty for embedded)
+  labelpath: ""  # Path to external label file (empty for embedded)
+  usexnnpack: true  # Use XNNPACK delegate for inference acceleration
+  rangefilter:
+    debug: false  # Enable debug mode for range filter
+    model: ""  # Range filter model to use
+    threshold: 0.05  # Range filter species occurrence threshold
 
 # Realtime processing settings
 realtime:
-  interval: 15		        # minimum interval between repeating detections
-  processingtime: false         # true to report processing time for each prediction
-  audioexport:
-    enabled: false 		# true to export audio clips containing indentified bird calls
-    path: clips/   		# path to audio clip export directory
-    type: wav      		# audio file type, wav, mp3 or flac
+  interval: 15  # Minimum interval between repeating detections in seconds
+  processingtime: false  # Report processing time for each prediction
+  
+  # Audio settings
+  audio:
+    source: ""  # Audio source to use for analysis
+    ffmpegpath: ""  # Path to ffmpeg (runtime value)
+    soxpath: ""  # Path to sox (runtime value)
+    streamtransport: auto  # Preferred transport for audio streaming: auto, sse, or ws
+    export:
+      debug: false  # Enable audio export debug
+      enabled: false  # Export audio clips containing identified bird calls
+      path: clips/  # Path to audio clip export directory
+      type: wav  # Audio file type: wav, mp3, or flac
+      bitrate: 192k  # Bitrate for audio export
+      retention:
+        debug: false  # Enable retention debug
+        policy: none  # Retention policy: none, age, or usage
+        maxage: 30d  # Maximum age of audio clips to keep
+        maxusage: 85%  # Maximum disk usage percentage before cleanup
+        minclips: 5  # Minimum number of clips per species to keep
+    equalizer:
+      enabled: false  # Enable equalizer filters
+      filters:
+        - type: LowPass  # Filter type: LowPass, HighPass, BandPass, etc.
+          frequency: 10000  # Filter frequency in Hz
+          q: 0.7  # Filter Q factor
+          gain: 0  # Filter gain (only for certain types)
+          width: 0  # Filter width (only for BandPass and BandReject)
+          passes: 1  # Filter passes for added attenuation or gain
+  
+  # Web dashboard settings
+  dashboard:
+    thumbnails:
+      debug: false  # Enable debug mode for thumbnails
+      summary: true  # Show thumbnails on summary table
+      recent: true  # Show thumbnails on recent table
+    summarylimit: 20  # Limit for the number of species shown in the summary table
+  
+  # Dynamic threshold adjustment
+  dynamicthreshold:
+    enabled: false  # Enable dynamic threshold adjustment
+    debug: false  # Enable debug mode for dynamic threshold
+    trigger: 0.5  # Trigger threshold for dynamic adjustment
+    min: 0.3  # Minimum threshold for dynamic adjustment
+    validhours: 24  # Number of hours to consider for dynamic threshold
+  
+  # OBS chat log settings
   log:
-    enabled: false		# true to enable OBS chat log
-    path: birdnet.txt	        # path to OBS chat log
+    enabled: false  # Enable OBS chat log
+    path: birdnet.txt  # Path to OBS chat log
+  
+  # BirdWeather API integration
   birdweather:
-    enabled: false		# true to enable birdweather uploads
-    debug: false		# true to enable birdweather api debug mode
-    id: 00000			# birdweather ID
-    threshold: 0.9		# threshold of prediction confidence for uploads, 0.0 to 1.0
+    enabled: false  # Enable BirdWeather uploads
+    debug: false  # Enable debug mode for BirdWeather API
+    id: "00000"  # BirdWeather ID
+    threshold: 0.9  # Threshold of prediction confidence for uploads
+    locationaccuracy: 10  # Accuracy of location in meters
+    retrysettings:
+      enabled: true  # Enable retry mechanism
+      maxretries: 5  # Maximum number of retry attempts
+      initialdelay: 5  # Initial delay before first retry in seconds
+      maxdelay: 300  # Maximum delay between retries in seconds
+      backoffmultiplier: 2.0  # Multiplier for exponential backoff
+  
+  # Weather integration settings
+  weather:
+    provider: "yrno"  # Weather provider: none, yrno, or openweather
+    pollinterval: 30  # Weather data polling interval in minutes
+    debug: false  # Enable debug mode for weather integration
+    openweather:
+      enabled: false  # Enable OpenWeather integration
+      apikey: ""  # OpenWeather API key
+      endpoint: "https://api.openweathermap.org/data/2.5/weather"  # OpenWeather API endpoint
+      units: "metric"  # Units of measurement: standard, metric, or imperial
+      language: "en"  # Language code for the response
+  
+  # Privacy and filtering settings
+  privacyfilter:
+    debug: false  # Enable debug mode for privacy filter
+    enabled: false  # Enable privacy filter
+    confidence: 0.8  # Confidence threshold for human detection
+  
+  dogbarkfilter:
+    debug: false  # Enable debug mode for dog bark filter
+    enabled: false  # Enable dog bark filter
+    confidence: 0.8  # Confidence threshold for dog bark detection
+    remember: 60  # How long to remember barks for filtering (in seconds)
+    species: []  # Species list for filtering
+  
+  # RTSP streaming settings
+  rtsp:
+    transport: "tcp"  # RTSP Transport Protocol: tcp or udp
+    urls: []  # RTSP stream URLs
+  
+  # MQTT integration
+  mqtt:
+    enabled: false  # Enable MQTT
+    broker: "localhost:1883"  # MQTT broker URL
+    topic: "birdnet/detections"  # MQTT topic
+    username: ""  # MQTT username
+    password: ""  # MQTT password
+    retain: false  # Retain messages
+    retrysettings:
+      enabled: true  # Enable retry mechanism
+      maxretries: 5  # Maximum number of retry attempts
+      initialdelay: 5  # Initial delay before first retry in seconds
+      maxdelay: 300  # Maximum delay between retries in seconds
+      backoffmultiplier: 2.0  # Multiplier for exponential backoff
+  
+  # Telemetry settings
+  telemetry:
+    enabled: false  # Enable Prometheus compatible telemetry endpoint
+    listen: "localhost:9090"  # IP address and port to listen on
+  
+  # Species-specific settings
+  species:
+    include: []  # Always include these species
+    exclude: []  # Always exclude these species
+    config:  # Per-species configuration
+      "Species Common Name":
+        threshold: 0.8  # Species-specific confidence threshold
+        actions:  # List of actions to execute on detection
+          - type: ExecuteCommand
+            command: "/path/to/script.sh"
+            parameters: ["param1", "param2"]
+            executedefaults: true  # Whether to also execute default actions
 
-# Ouput settings
+# Web server settings
+webserver:
+  debug: false  # Enable debug mode for web server
+  enabled: true  # Enable web server
+  port: "8080"  # Port for web server
+  log:
+    enabled: false  # Enable web server logging
+    path: logs/webserver.log  # Path to log file
+    rotation: daily  # Log rotation type: daily, weekly, or size
+    maxsize: 10485760  # Maximum log size in bytes for size rotation (10MB)
+    rotationday: Sunday  # Day of the week for weekly rotation
+
+# Security settings
+security:
+  debug: false  # Enable debug mode for security features
+  host: ""  # Primary hostname used for TLS certificates and OAuth redirect URLs
+  autotls: false  # Enable automatic TLS certificate management using Let's Encrypt
+  redirecttohttps: true  # Redirect HTTP to HTTPS
+  allowsubnetbypass:
+    enabled: false  # Enable subnet bypass for authentication
+    subnet: "192.168.1.0/24"  # Subnet to bypass authentication
+  basicauth:
+    enabled: false  # Enable password authentication
+    password: ""  # Password for admin interface
+    clientid: ""  # Client ID for OAuth2
+    clientsecret: ""  # Client secret for OAuth2
+    redirecturi: ""  # Redirect URI for OAuth2
+    authcodeexp: 10m  # Duration for authorization code
+    accesstokenexp: 1h  # Duration for access token
+  googleauth:
+    enabled: false  # Enable Google OAuth2
+    clientid: ""  # Google client ID
+    clientsecret: ""  # Google client secret
+    redirecturi: ""  # Google redirect URI
+    userid: ""  # Valid Google user ID
+  githubauth:
+    enabled: false  # Enable GitHub OAuth2
+    clientid: ""  # GitHub client ID
+    clientsecret: ""  # GitHub client secret
+    redirecturi: ""  # GitHub redirect URI
+    userid: ""  # Valid GitHub user ID
+  sessionsecret: ""  # Secret for session cookie
+
+# Output settings
 output:
-  file:
-    enabled: true		# true to enable file output for file and directory analysis
-    path: output/		# path to output directory
-    type: table			# ouput format, Raven table or csv
-  # Only one database is supported at a time
-  # if both are enabled, SQLite will be used.
+  # SQLite database output settings
   sqlite:
-    enabled: false		# true to enable sqlite output
-    path: birdnet.db	        # path to sqlite database
+    enabled: false  # Enable SQLite output
+    path: birdnet.db  # Path to SQLite database
+  
+  # MySQL database output settings
   mysql:
-    enabled: false		# true to enable mysql output
-    username: birdnet	        # mysql database username
-    password: secret	        # mysql database user password
-    database: birdnet	        # mysql database name
-    host: localhost		# mysql database host
-    port: 3306			# mysql database port
+    enabled: false  # Enable MySQL output
+    username: birdnet  # MySQL database username
+    password: secret  # MySQL database user password
+    database: birdnet  # MySQL database name
+    host: localhost  # MySQL database host
+    port: 3306  # MySQL database port
 ```
 
-#### Supported locales for species labels
+### Supported Languages for Species Labels
 
-	af: Afrikaans
-	ca: Catalan
-	cs: Czech
-	zh: Chinese
-	hr: Croatian
-	da: Danish
-	nl: Dutch
-	en: English
-	et: Estonian
-	fi: Finnish
-	fr: French
-	de: German
-	hu: Hungarian
-	is: Icelandic
-	id: Indonesia
-	it: Italian
-	ja: Japanese
-	lv: Latvian
-	lt: Lithuania
-	no: Norwegian
-	pl: Polish
-	pt: Portugues
-	ru: Russian
-	sk: Slovak
-	sl: Slovenian
-	es: Spanish
-	sv: Swedish
-	th: Thai
-	uk: Ukrainian
+BirdNET-Go supports an extensive list of languages for species labels. This is significantly expanded from what was shown in the original wiki page:
+
+- Afrikaans (af)
+- Arabic (ar)
+- Bulgarian (bg)
+- Catalan (ca)
+- Chinese (zh)
+- Croatian (hr)
+- Czech (cs)
+- Danish (da)
+- Dutch (nl)
+- English (UK) (en-uk)
+- English (US) (en-us)
+- Estonian (et)
+- Finnish (fi)
+- French (fr)
+- German (de)
+- Greek (el)
+- Hebrew (he)
+- Hungarian (hu)
+- Icelandic (is)
+- Indonesian (id)
+- Italian (it)
+- Japanese (ja)
+- Korean (ko)
+- Latvian (lv)
+- Lithuanian (lt)
+- Malayalam (ml)
+- Norwegian (no)
+- Polish (pl)
+- Portuguese (pt)
+- Portuguese (Brazil) (pt-br)
+- Portuguese (Portugal) (pt-pt)
+- Romanian (ro)
+- Russian (ru)
+- Serbian (sr)
+- Slovak (sk)
+- Slovenian (sl)
+- Spanish (es)
+- Swedish (sv)
+- Thai (th)
+- Turkish (tr)
+- Ukrainian (uk)
+
+## Advanced Features
+
+### Web Dashboard
+
+BirdNET-Go includes a web dashboard that provides visualization and management capabilities. The dashboard features:
+- Summary views of detected species
+- Recent detections display
+- Optional thumbnails for visual identification
+- Configurable display limits
+
+### Weather Integration
+
+The application supports weather data integration from two providers:
+- Yr.no (default)
+- OpenWeather API (requires API key)
+
+Weather data can be used to correlate bird activity with environmental conditions and is displayed in the dashboard.
+
+### Audio Processing
+
+BirdNET-Go offers advanced audio processing capabilities:
+- Support for various audio sources including direct soundcard capture and RTSP streams
+- Configurable equalizer with multiple filter types (LowPass, HighPass, BandPass, etc.)
+- Audio export in multiple formats (WAV, MP3, FLAC)
+- Retention policies for managing exported audio clips
+
+### Security Features
+
+The application includes several security options:
+- Basic authentication with password protection
+- OAuth2 authentication through Google or GitHub
+- Automatic TLS certificate management via Let's Encrypt
+- IP subnet-based authentication bypass for local networks
+
+### Filtering Capabilities
+
+BirdNET-Go includes intelligent filtering mechanisms:
+- Privacy filter to ignore human voices
+- Dog bark filter to reduce false positives from canine sounds
+- Species-specific inclusion and exclusion lists
+- Dynamic threshold adjustment based on detection patterns
+
+### Integration Options
+
+The application offers several integration points:
+- MQTT support for IoT ecosystems
+- Telemetry endpoint compatible with Prometheus
+- BirdWeather API integration for community data sharing
+- Custom actions that can be triggered on species detection
+
+## Custom Species Actions
+
+BirdNET-Go supports running custom actions when specific bird species are detected. This can be configured on a per-species basis with different thresholds and actions. Actions currently support executing external commands with parameters.
+
+## Log Rotation
+
+The application supports several log rotation strategies:
+- Daily rotation
+- Weekly rotation (on a specified day)
+- Size-based rotation (with configurable maximum size)
+
+This helps manage log files for long-running installations.
