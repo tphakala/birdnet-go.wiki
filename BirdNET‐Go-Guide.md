@@ -66,6 +66,18 @@ The installation script includes several features:
 
 Pre-compiled BirdNET-Go executables are also available at https://github.com/tphakala/birdnet-go/releases/. To install manually, download and unzip birdnet-go in any directory you wish to run it in, on Windows for example c:\users\username\birdnet-go.
 
+#### External Dependencies
+
+BirdNET-Go has minimal external dependencies, but requires a few specific tools for certain features:
+
+* **TensorFlow Lite C library**: Required for the core audio analysis functionality
+* **FFmpeg**: Required for RTSP stream capture, audio export to formats other than WAV (MP3, AAC, FLAC, Opus), and for the HLS live stream feature in the web interface
+* **SoX**: Required for rendering spectrograms in the web interface
+
+> **Note**: When using the Docker installation method, all these dependencies are already included in the Docker image, so you don't need to install them separately. This is one of the major advantages of using the Docker-based installation.
+
+For manual installations, you'll need to install these dependencies separately on your system.
+
 #### TensorFlow Lite C library
 
 In addition to BirdNET-Go executable you also need TensorFlow Lite C library which is available for download at https://github.com/tphakala/tflite_c/releases. Download library for your target platform and install it in proper library path for your system:
