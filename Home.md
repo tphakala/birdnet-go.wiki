@@ -15,37 +15,31 @@ Welcome to the BirdNET-Go documentation. This index will help you navigate throu
 * [Manual Docker Installation](installation.md#manual-docker-installation-advanced-linux-only) - Advanced Docker setup
 * [Manual Binary Installation](installation.md#manual-binary-installation-all-platforms) - Windows, macOS, and Linux binary installation
 
-## Usage Guides
-
-* [Realtime Analysis](https://github.com/tphakala/birdnet-go/wiki/Realtime-Analysis) - Setting up and using real-time audio analysis
-* [File Analysis](https://github.com/tphakala/birdnet-go/wiki/File-Analysis) - Analyzing audio files for bird sounds
-* [Configuration](wiki.md#configuration) - Detailed configuration options and file formats
-
 ## Advanced Features
 
-* [Web Dashboard](wiki.md#web-dashboard) - Using the visualization dashboard
+* [Web Dashboard](BirdNET‐Go-Guide#web-dashboard) - Using the visualization dashboard
 * [Remote Internet Access](cloudflare_tunnel_guide.md) - Exposing BirdNET-Go to the internet securely
-* [Weather Integration](wiki.md#weather-integration) - Connecting to weather data providers
-* [Audio Processing](wiki.md#audio-processing) - Advanced audio processing capabilities
-* [Deep Detection](wiki.md#deep-detection) - Improving detection reliability
-* [Live Audio Streaming](wiki.md#live-audio-streaming) - Streaming audio from the web interface
-* [Species-Specific Settings](wiki.md#species-specific-settings) - Customized detection rules for specific species
+* [Weather Integration](BirdNET‐Go-Guide#weather-integration) - Connecting to weather data providers
+* [Audio Processing](BirdNET‐Go-Guide#audio-processing) - Advanced audio processing capabilities
+* [Deep Detection](BirdNET‐Go-Guide#deep-detection) - Improving detection reliability
+* [Live Audio Streaming](BirdNET‐Go-Guide#live-audio-streaming) - Streaming audio from the web interface
+* [Species-Specific Settings](BirdNET‐Go-Guide#species-specific-settings) - Customized detection rules for specific species
 
 ## Integration & Security
 
-* [MQTT Integration](wiki.md#integration-options) - Connecting to IoT systems
-* [BirdWeather API](wiki.md#integration-options) - Sharing data with BirdWeather.com
+* [MQTT Integration](BirdNET‐Go-Guide#integration-options) - Connecting to IoT systems
+* [BirdWeather API](BirdNET‐Go-Guide#integration-options) - Sharing data with BirdWeather.com
 * [Authentication](cloudflare_tunnel_guide.md#enabling-authentication) - Securing your BirdNET-Go instance
 * [Cloudflare Tunnel Setup](cloudflare_tunnel_guide.md) - Detailed guide for secure internet access
 
 ## Troubleshooting & Support
 
-* [Docker Troubleshooting](wiki.md#docker-installation-troubleshooting) - Resolving common Docker issues
-* [Support Script](wiki.md#support-script) - Generating diagnostic information
-* [Reporting Issues](wiki.md#reporting-issues) - How to effectively report bugs
+* [Docker Troubleshooting](BirdNET‐Go-Guide#docker-installation-troubleshooting) - Resolving common Docker issues
+* [Support Script](BirdNET‐Go-Guide#support-script) - Generating diagnostic information
+* [Reporting Issues](BirdNET‐Go-Guide#reporting-issues) - How to effectively report bugs
 
 ## Reference
 
-* [Command Line Interface](wiki.md#command-line-interface) - Available commands and options
-* [Supported Languages](wiki.md#supported-languages-for-species-labels) - Language options for species labels
-* [Log Rotation](wiki.md#log-rotation) - Managing log files 
+* [Command Line Interface](BirdNET‐Go-Guide#command-line-interface) - Available commands and options
+* [Supported Languages](BirdNET‐Go-Guide#supported-languages-for-species-labels) - Language options for species labels
+* [Log Rotation](BirdNET‐Go-Guide#log-rotation) - Managing log files 
