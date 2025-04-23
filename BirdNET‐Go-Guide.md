@@ -35,6 +35,8 @@ BirdNET-Go has been successfully tested on:
 
 For 24/7 real-time detection, the Raspberry Pi 3B+ is more than sufficient. It can process 3-second segments in approximately 500ms.
 
+See the [Recommended Hardware](hardware.md) document for detailed recommendations on hardware for optimal performance, especially regarding the web interface and advanced features.
+
 Note: TPU accelerators such as Coral.AI are not supported due to incompatibility with the BirdNET tflite model.
 
 ## Installation
@@ -61,6 +63,21 @@ The installation script includes several features:
 - Automatic performance optimization based on detected hardware
 - Configuration of web interface security
 - Support for over 40 languages for species labels
+
+### Docker Compose Installation
+
+For users who prefer Docker Compose for container management, BirdNET-Go can also be set up using this approach. Docker Compose offers more flexibility and makes it easier to manage container configurations.
+
+A [premade docker-compose.yml](../Docker/docker-compose.yml) file is available in the repository. This file includes:
+
+- The BirdNET-Go container configuration with the latest nightly image
+- Environment variables for customization (timezone, user permissions, etc.)
+- Volume mounts for persistent configuration and data storage
+- RAM disk (tmpfs) for HLS streaming segments to improve performance
+- Device mounts for sound card access
+- An optional Cloudflared service (commented out) for secure internet access
+
+See the [Docker Compose Guide](docker_compose_guide.md) for detailed instructions on setting up BirdNET-Go with Docker Compose, including internet access configuration using Cloudflare Tunnel and security options.
 
 ### Manual Installation
 
@@ -524,6 +541,19 @@ BirdNET-Go includes a web dashboard that provides visualization and management c
 - Configurable display limits
 - Images are automatically cached in the background to improve loading performance.
 
+### Remote Internet Access
+
+BirdNET-Go can be securely exposed to the internet, allowing you to monitor your birds from anywhere. The **recommended method** is using Cloudflare Tunnel (cloudflared), which provides:
+
+- **Enhanced Security**: No need to open ports on your router/firewall
+- **End-to-End Encryption**: All traffic is securely encrypted
+- **Performance Benefits**: Static content like spectrograms and audio clips are cached on Cloudflare's global network
+- **Simple Setup**: Works with any BirdNET-Go installation method (Docker, Docker Compose, or binary)
+
+For detailed setup instructions and security best practices, see the dedicated [Cloudflare Tunnel Guide](cloudflare_tunnel_guide.md).
+
+> **IMPORTANT SECURITY WARNING**: When exposing BirdNET-Go to the internet, always enable authentication through one of the available methods (Basic Auth, Google OAuth, or GitHub OAuth). Without authentication, anyone with your URL can access your system, delete your data, change settings, and view your location. See the [Authentication section](cloudflare_tunnel_guide.md#enabling-authentication) of the guide for details.
+
 ### Weather Integration
 
 The application supports weather data integration from two providers:
@@ -539,6 +569,22 @@ BirdNET-Go offers advanced audio processing capabilities:
 - Configurable equalizer with multiple filter types (LowPass, HighPass, BandPass, etc.)
 - Audio export in multiple formats (WAV, MP3, FLAC)
 - Retention policies for managing exported audio clips
+
+### Audio Clip Retention
+
+If you enable audio clip exporting (`realtime.audio.export.enabled: true`), BirdNET-Go can automatically manage disk space by deleting older recordings based on configured retention policies. This prevents your disk from filling up over time.
+
+The cleanup task runs periodically (every few minutes) to check if clips need to be deleted based on the selected policy.
+
+Configure these options under `realtime.audio.export.retention` in your `config.yaml`:
+
+*   **`policy`**: Sets the retention strategy. Options are:
+    *   **`none`** (Default): No automatic deletion. You are responsible for managing the clip files.
+    *   **`age`**: Deletes clips older than the specified `maxage`.
+    *   **`usage`**: Deletes the oldest clips *only when* the disk usage of the partition containing the clips directory exceeds the `maxusage` percentage. This policy tries to keep at least `minclips` per species, deleting the oldest clips first when cleanup is needed.
+*   **`maxage`**: (Used with `policy: age`) Maximum age for clips (e.g., `30d` for 30 days, `7d` for 7 days, `24h` for 24 hours). Clips older than this will be deleted.
+*   **`maxusage`**: (Used with `policy: usage`) The target maximum disk usage percentage (e.g., `85%`). Cleanup triggers when usage exceeds this threshold.
+*   **`minclips`**: (Used with `policy: usage`) The minimum number of clips to keep for each species, even when cleaning up based on disk usage. This ensures you retain at least some recent examples per species.
 
 ### Security Features
 
