@@ -973,6 +973,37 @@ BirdNET-Go includes intelligent filtering mechanisms:
 
 BirdNET-Go includes a "Deep Detection" feature designed to improve detection reliability and reduce false positives by requiring multiple detections of the same species within a time window.
 
+#### Deep Detection Flow Chart
+
+```mermaid
+graph TD
+    A[Species Detected<br/>by BirdNET] --> B{First Detection<br/>of This Species?}
+    
+    B -->|Yes| C[⏱️ Start 15-Second<br/>Counting Window<br/>Count = 1]
+    B -->|No| D[📈 Increment Counter<br/>Count = Count + 1]
+    
+    C --> E[🎧 Continue Listening<br/>for More Audio]
+    D --> E
+    
+    E --> F{Same Species<br/>Detected Again?}
+    F -->|Yes| G[⬆️ Add to Count]
+    F -->|No| H{15 Seconds<br/>Elapsed?}
+    
+    G --> H
+    H -->|No| E
+    H -->|Yes| I{Count ≥ Required<br/>Minimum?}
+    
+    I -->|No| J[❌ Rejected<br/>False Positive]
+    I -->|Yes| K{Final Safety<br/>Checks Pass?}
+    
+    K -->|No| L[❌ Blocked by<br/>Privacy/Dog Filter]
+    K -->|Yes| M[✅ Detection Approved<br/>Saved to Database]
+    
+    J --> N[🗂️ Log: Not enough matches]
+    L --> O[🗂️ Log: Blocked by filter] 
+    M --> P[🗂️ Log: Species confirmed]
+```
+
 #### How Deep Detection Works
 
 1. **Increased Analysis Frequency**: Higher `overlap` values reduce the step size between audio analysis windows (e.g., from 1.5 seconds to 300ms), causing the BirdNET AI model to run more frequently
