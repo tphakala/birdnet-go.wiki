@@ -148,8 +148,8 @@ birdnet:
   sensitivity: 1.0  # Sigmoid sensitivity, 0.1 to 1.5
   threshold: 0.8  # Threshold for prediction confidence to report, 0.0 to 1.0
   overlap: 0.0  # Overlap between chunks, 0.0 to 2.9
-  latitude: 00.000  # Latitude of recording location for prediction filtering
-  longitude: 00.000  # Longitude of recording location for prediction filtering
+  latitude: 60.1699  # Latitude of recording location for prediction filtering
+  longitude: 24.9384  # Longitude of recording location for prediction filtering
   threads: 0  # Number of CPU threads to use (0 = use all available, automatically optimized for P-cores if detected)
   locale: en-uk  # Language to use for labels
   modelpath: ""  # Path to external model file (empty for embedded)
@@ -158,7 +158,11 @@ birdnet:
   rangefilter:
     debug: false  # Enable debug mode for range filter
     model: ""  # Range filter model to use. "" (default) uses V2, "legacy" uses V1.
-    threshold: 0.05  # Range filter species occurrence threshold
+    threshold: 0.01  # Range filter species occurrence threshold (0.0-1.0)
+                     # Default (0.01) is recommended for most users
+                     # Conservative values (0.05-0.1): Fewer species, higher occurrence probability
+                     # Strict values (0.1-0.3): Only species with strong occurrence probability
+                     # Very strict values (0.5+): Only the most common species for your area
 
 # Realtime processing settings
 realtime:
@@ -248,10 +252,10 @@ realtime:
   
   dogbarkfilter:
     debug: false  # Enable debug mode for dog bark filter
-    enabled: false  # Enable dog bark filter
+    enabled: false  # Enable dog bark filter to prevent misdetections during dog barking
     confidence: 0.8  # Confidence threshold for dog bark detection
     remember: 60  # How long to remember barks for filtering (in seconds)
-    species: []  # Species list for filtering
+    species: ["Eurasian Eagle-Owl", "Hooded Crow"]  # Species prone to dog bark confusion
   
   # RTSP streaming settings
   rtsp:
@@ -365,9 +369,10 @@ birdnet [command] [flags]
 *   `file`: Analyzes a single audio file. Requires `-i <filepath>`.
 *   `directory`: Analyzes all audio files in a directory. Requires `-i <dirpath>`. Can optionally use `--recursive` and `--watch`.
 *   `benchmark`: Runs a performance benchmark on the current system.
-*   `rangefilter`: Manages the range filter database (used for location-based species filtering).
-    *   `rangefilter update`: Downloads or updates the range filter database.
-    *   `rangefilter info`: Displays information about the current range filter database.
+*   `range`: Manages the range filter database (used for location-based species filtering).
+    *   `range update`: Downloads or updates the range filter database.
+    *   `range info`: Displays information about the current range filter database.
+    *   `range print`: Shows all species that pass the current threshold for your location and date, with their probability scores.
 *   `support`: Generates a support bundle containing logs and configuration (with sensitive data masked) for troubleshooting.
 *   `authors`: Displays author information.
 *   `license`: Displays software license information.
@@ -530,6 +535,368 @@ If you encounter problems that you can't resolve, please open an issue on the Gi
 
 Providing detailed information in your issue report will help the developers understand and resolve your problem more quickly.
 
+## BirdNET Detection Pipeline
+
+Understanding how BirdNET-Go processes audio and applies various filters is crucial for optimizing your detection accuracy. The detection process follows a multi-stage pipeline where settings are applied in a specific order of precedence.
+
+### Detection Flow Overview
+
+The detection process follows a multi-stage pipeline where settings are applied in a specific order of precedence:
+
+```mermaid
+graph TD
+    A[Audio Input] --> B[BirdNET AI Analysis]
+    B --> C{Range Filter Check}
+    C -->|Species Not Allowed| D[🚫 Discard Detection]
+    C -->|Species Allowed| E{Confidence Threshold}
+    E -->|Below Threshold| D
+    E -->|Above Threshold| F{Deep Detection Check}
+    F -->|Insufficient Matches| G[⏳ Hold in Memory]
+    F -->|Sufficient Matches| H{Privacy Filter}
+    H -->|Human Detected| D
+    H -->|No Human| I{Dog Bark Filter}
+    I -->|Recent Bark| D
+    I -->|No Recent Bark| J[✅ Accept Detection]
+    G --> K{Timeout Reached?}
+    K -->|No| G
+    K -->|Yes| L{Min Detections Met?}
+    L -->|No| D
+    L -->|Yes| H
+```
+
+### Stage 1: Range Filter (Highest Precedence)
+
+The **Range Filter** acts as the primary gatekeeper, determining which species are even possible to detect based on location and time. This stage has the highest precedence and cannot be overridden by confidence settings.
+
+#### Components (in order of precedence):
+
+1. **Always Exclude Species** (Absolute Override)
+   - Species in this list are **never** detected, regardless of any other settings
+   - Useful for filtering out non-bird sounds (Dog, Siren, Gun) or problematic species
+   - Configured via: Settings → Species → "Always Exclude Species"
+
+2. **Always Include Species** (Absolute Override)
+   - Species in this list are **always** allowed, bypassing location-based filtering
+   - Automatically assigned maximum probability score (1.0)
+   - Configured via: Settings → Species → "Always Include Species"
+
+3. **Custom Action Species** (Automatic Include)
+   - Species with configured custom actions are automatically included
+   - Also assigned maximum probability score (1.0)
+
+4. **Location-Based Filtering** 
+   - Uses AI model trained on eBird data to determine species probability
+   - Considers latitude, longitude, and week of year
+   - Filtered by `birdnet.rangefilter.threshold` (default: 0.01)
+
+```yaml
+# Range filter configuration
+birdnet:
+  latitude: 60.1699
+  longitude: 24.9384
+  rangefilter:
+    threshold: 0.01  # Lower = more permissive, higher = more strict
+```
+
+### Stage 2: Confidence Threshold
+
+After the range filter allows a species, individual detections must meet confidence requirements.
+
+#### Confidence Sources (in order of precedence):
+
+1. **Custom Species Threshold** (Highest)
+   ```yaml
+   realtime:
+     species:
+       config:
+         "European Robin":
+           threshold: 0.75  # Overrides global threshold
+   ```
+
+2. **Dynamic Threshold** (If enabled)
+   - Automatically adjusts thresholds based on detection patterns
+   - Can lower thresholds for frequently detected species
+   
+3. **Global BirdNET Threshold** (Default)
+   ```yaml
+   birdnet:
+     threshold: 0.8  # Default confidence requirement
+   ```
+
+### Stage 3: Deep Detection Filter
+
+[Deep Detection](BirdNET‐Go-Guide#deep-detection) uses the `overlap` setting to require multiple detections of the same species within a 15-second window before accepting it, significantly reducing false positives.
+
+#### How It Works:
+
+1. **Detection Holding**: All detections are held in a pending state for **exactly 15 seconds** from first detection
+2. **Counting Mechanism**: During this window, if the same species is detected again, a counter increments
+3. **Threshold Calculation**: The minimum required detections scales inversely with overlap:
+
+```yaml
+birdnet:
+  overlap: 2.7  # Enable deep detection (requires more CPU power)
+```
+
+**Exact Minimum Detections Calculation:**
+```
+segmentLength = max(0.1, 3.0 - overlap)
+minDetections = max(1, 3 / segmentLength)
+
+Examples:
+- overlap: 0.0  → segmentLength: 3.0  → minDetections: 1  (standard mode)
+- overlap: 1.5  → segmentLength: 1.5  → minDetections: 2
+- overlap: 2.7  → segmentLength: 0.3  → minDetections: 10 (deep detection)  
+- overlap: 2.9  → segmentLength: 0.1  → minDetections: 30 (very strict)
+```
+
+#### Processing Timeline:
+
+1. **0 seconds**: Species detected for first time, 15-second timer starts
+2. **0-15 seconds**: Additional detections increment the counter
+3. **15 seconds**: Decision point reached:
+   - **If count ≥ minDetections**: Detection approved and processed
+   - **If count < minDetections**: Detection discarded as "false positive"
+
+#### Key Behavior Notes:
+
+- **Hard 15-second timeout**: Detections are **always** decided after exactly 15 seconds
+- **No early approval**: Even if minimum detections are met before 15 seconds, the system waits for the full window
+- **Quality improvement**: Higher confidence detections within the window replace lower ones
+- **Memory efficient**: Only one pending detection per species is held at a time
+
+### Stage 4: Privacy and Behavioral Filters
+
+Final stage filters that can discard detections based on environmental conditions:
+
+#### Privacy Filter
+```yaml
+realtime:
+  privacyfilter:
+    enabled: true
+    confidence: 0.05  # Sensitivity to human voices
+```
+- Discards bird detections if human speech is detected after the initial detection
+- Protects privacy by preventing recordings during conversations
+
+#### Dog Bark Filter  
+```yaml
+realtime:
+  dogbarkfilter:
+    enabled: true
+    confidence: 0.8
+    remember: 60  # Seconds to remember bark
+    species: ["Eurasian Eagle-Owl", "Hooded Crow"]  # Species prone to confusion with barks
+```
+- **Problem Solved**: The BirdNET AI model frequently confuses dog barks with certain bird calls, especially owl vocalizations (very common: dog bark → Eurasian Eagle-Owl)
+- **How It Works**: When BirdNET detects dog barking above the confidence threshold, it temporarily disables detection of species listed in the filter for the specified duration
+- **Use Cases**: Prevents false detections during periods of constant dog barking, particularly for species that have acoustic similarities to canine vocalizations
+- **Species Selection**: Focus on owl species (especially larger owls) and corvids (crows/ravens) which are most commonly confused with dog barks
+
+### Setting Precedence Summary
+
+**Highest to Lowest Precedence:**
+
+1. **Always Exclude Species** - Absolute veto power
+2. **Always Include Species** - Bypasses all location filtering  
+3. **Custom Action Species** - Automatically included
+4. **Range Filter Threshold** - Location-based species filtering
+5. **Custom Species Confidence** - Overrides global threshold
+6. **Dynamic Threshold** - Automatic adjustment (if enabled)
+7. **Global Confidence Threshold** - Default requirement
+8. **Deep Detection Filter** - Requires multiple matches
+9. **Privacy Filter** - Environmental safety
+10. **Dog Bark Filter** - Behavioral filtering
+
+### Optimization Tips
+
+#### For Higher Accuracy (Fewer False Positives):
+- Increase `birdnet.threshold` (e.g., 0.9)
+- Enable deep detection with `overlap: 2.7`
+- Use stricter range filter threshold (e.g., 0.05)
+- Enable privacy and dog bark filters (especially for owl/crow confusion)
+
+#### For Higher Sensitivity (Catch More Species):
+- Lower `birdnet.threshold` (e.g., 0.6)
+- Use permissive range filter threshold (0.01)
+- Add rare species to "Always Include" list
+- Disable behavioral filters in quiet environments
+
+#### For Specific Species:
+- Use custom thresholds for problematic species
+- Add reliable local species to "Always Include"
+- Add problematic non-bird sounds to "Always Exclude"
+
+### Viewing Your Current Configuration
+
+Use these commands to inspect your current detection settings:
+
+```bash
+# View species included by range filter
+./birdnet-go range print
+
+# View all CLI options
+./birdnet-go help
+
+# View range filter specific options  
+./birdnet-go help range
+```
+
+## BirdNET Range Filter
+
+The BirdNET Range Filter is an intelligent location and time-based filtering system that helps improve detection accuracy by limiting species predictions to those likely to occur in your specific location during the current time of year.
+
+### How It Works
+
+#### Model Overview
+
+The range filter uses a secondary AI model trained on [eBird checklist frequency data](https://support.ebird.org/en/support/solutions/articles/48000948655-ebird-glossary#:~:text=frequency%3A%20as%20of%20a%20species,purple%20grid%20on%20species%20maps) to estimate the probability of bird species occurrence based on three factors:
+
+1. **Latitude** - Your geographic latitude coordinate
+2. **Longitude** - Your geographic longitude coordinate  
+3. **Week of Year** - The current week (1-52) to account for seasonal migration patterns
+
+The model analyzes these inputs and assigns each species a probability score from 0.0 to 1.0, representing how likely that species is to occur in your location during that time period.
+
+#### eBird Data Coverage
+
+The range filter model is built using citizen science data from [eBird](https://ebird.org), which means coverage varies by region:
+
+- **Well-represented regions**: North America, South America, Europe, India, Australia
+- **Underrepresented regions**: Large parts of Africa and Asia
+
+In areas with limited eBird data, the model uses expert-curated filter data to provide basic species occurrence information.
+
+### Configuration
+
+#### Basic Setup
+
+The range filter is configured in the `birdnet.rangefilter` section of your configuration file:
+
+```yaml
+birdnet:
+  latitude: 60.1699   # Your location latitude
+  longitude: 24.9384  # Your location longitude
+  rangefilter:
+    debug: false      # Enable debug logging
+    model: ""         # "" for V2 (default), "legacy" for V1  
+    threshold: 0.01   # Species occurrence threshold (0.0-1.0)
+```
+
+> **Note**: The configuration uses `birdnet.rangefilter` in YAML, while CLI commands use the `range` group (e.g., `birdnet-go range print`). These refer to the same functionality.
+
+#### Understanding the Threshold Parameter
+
+The `threshold` parameter controls which species are included in analysis based on their occurrence probability. **The default value of 0.01 is recommended for most users and rarely needs to be changed** unless you have very specific requirements.
+
+- **Default (0.01)**: Permissive filtering that works well for most locations and use cases
+- **Conservative values (0.05-0.1)**: Include fewer species, only those with higher occurrence probability
+- **Strict values (0.1-0.3)**: Include only species with strong occurrence probability
+- **Very strict values (0.5+)**: Include only the most common species for your area
+
+**Tip**: If the range filter results don't match your expectations for specific species, you can override them using the **Species Settings** in the web interface (Settings → Species) rather than adjusting the global threshold.
+
+### Configuration Examples
+
+#### Example 1: Default Permissive Filtering
+```yaml
+rangefilter:
+  threshold: 0.01  # Default - good for most users
+```
+- Includes species with ≥1% occurrence probability
+- Captures most potential species including occasional visitors
+- Balanced approach suitable for most locations
+
+#### Example 2: Conservative Filtering
+```yaml
+rangefilter:
+  threshold: 0.05
+```
+- Includes species with ≥5% occurrence probability
+- Reduces potential false positives from very unlikely species
+- Good balance between coverage and accuracy
+
+#### Example 3: Strict Filtering
+```yaml
+rangefilter:
+  threshold: 0.1
+```
+- Includes only species with ≥10% occurrence probability
+- Reduces false positives from unlikely species
+- Good for areas with excellent eBird coverage
+- May miss rare but possible species
+
+#### Example 4: Very Strict Filtering
+```yaml
+rangefilter:
+  threshold: 0.3
+```
+- Includes only species with ≥30% occurrence probability
+- Focuses on common resident and seasonal species
+- Minimizes false positives
+- May miss genuine detections of less common species
+
+### Species Override Management
+
+#### Override Behavior
+
+The range filter works alongside your manual species configuration:
+
+1. **Always Include Species**: Species in this list are **always** included regardless of range filter scores
+2. **Always Exclude Species**: Species in this list are **always** excluded regardless of range filter scores  
+3. **Custom Actions**: Species with configured actions are automatically included with maximum score
+
+#### Managing Species Lists via Web Interface
+
+You can easily manage species overrides through the web dashboard:
+
+- Navigate to **Settings → Species** in the web interface
+- **"Always Include Species"** section: Add species that should never be filtered out
+- **"Always Exclude Species"** section: Add species that should never be detected
+  - Useful for non-bird sounds like "Dog", "Siren", "Gun", "Fireworks"
+  - Helpful for consistently problematic species in your area
+- Changes are applied immediately without restarting the application
+
+### Inspection and Debugging
+
+#### Viewing Current Filter Results
+
+You can inspect what species are included for your location using the CLI command (run `birdnet-go help range` for more options):
+
+```bash
+./birdnet-go range print
+```
+
+This displays all species that pass the threshold for your current location and date, showing their probability scores.
+
+#### Range Filter Models
+
+BirdNET-Go supports two range filter model versions:
+
+- **V2 (Default)**: Latest model with improved accuracy
+- **V1 (Legacy)**: Original model, use `model: "legacy"` if needed for compatibility
+
+The V2 model generally provides better predictions and should be used unless you have specific compatibility requirements.
+
+### Troubleshooting
+
+#### Common Issues and Solutions
+
+**Problem**: Too many false positives
+- **Solution**: Increase the `threshold` value (try 0.05 or 0.1)
+
+**Problem**: Missing obvious local species  
+- **Solution**: Add the species to the "Always Include Species" list via **Settings → Species** in the web interface, or lower the `threshold` value if many species are missing
+
+**Problem**: No location-based filtering occurring
+- **Solution**: Verify `latitude` and `longitude` are set correctly (non-zero values)
+
+**Problem**: Seasonal migrants not detected during migration
+- **Solution**: Lower the `threshold` temporarily during migration periods, or add specific migrants to the "Always Include Species" list
+
+**Problem**: Non-bird sounds being detected (dogs, sirens, etc.)
+- **Solution**: Add these to the "Always Exclude Species" list via **Settings → Species**
+
 ## Advanced Features
 
 ### Web Dashboard
@@ -598,21 +965,61 @@ The application includes several security options:
 
 BirdNET-Go includes intelligent filtering mechanisms:
 - Privacy filter to ignore human voices
-- Dog bark filter to reduce false positives from canine sounds
+- Dog bark filter to prevent misdetections when BirdNET confuses barking with owl/crow calls
 - Species-specific inclusion and exclusion lists
 - Dynamic threshold adjustment based on detection patterns
 
 ### Deep Detection
 
-BirdNET-Go includes a "Deep Detection" feature designed to improve detection reliability and reduce false positives, especially when using lower confidence thresholds.
+BirdNET-Go includes a "Deep Detection" feature designed to improve detection reliability and reduce false positives by requiring multiple detections of the same species within a time window.
 
-*   **How it works:** Instead of analyzing standard 3-second chunks with a 1.5-second step, Deep Detection significantly increases the analysis frequency by reducing the step size (e.g., to 300ms when overlap is 2.7). BirdNET-Go then requires multiple consecutive positive results (e.g., 4 or more) for the same species within a short time window before confirming a detection.
-*   **Benefits:** This method acts as an additional filter, making it less likely that a single spurious result triggers a detection. It can allow for using lower `birdnet.threshold` values (e.g., 0.3) while maintaining good accuracy.
-*   **Requirements:** This feature significantly increases CPU load as the AI model runs more frequently. It is recommended for Raspberry Pi 4/5 or more powerful systems. If the system cannot keep up, you will see `WARNING: BirdNET processing time exceeded buffer length` messages in the log (see Troubleshooting).
-*   **Enabling/Disabling:**
-    *   When using the recommended `install.sh` script for Docker installations, Deep Detection is **enabled by default**. The script automatically benchmarks your hardware and sets an appropriate high `birdnet.overlap` value.
-    *   For manual installations or to manually adjust, set the `birdnet.overlap` value in your `config.yaml`. High values (e.g., 2.7) enable the feature, while lower values (e.g., 0.0) disable it.
-*   **Reference:** [[GitHub Discussion #302](https://github.com/tphakala/birdnet-go/discussions/302)]
+#### How Deep Detection Works
+
+1. **Increased Analysis Frequency**: Higher `overlap` values reduce the step size between audio analysis windows (e.g., from 1.5 seconds to 300ms), causing the BirdNET AI model to run more frequently
+
+2. **Pending Detection System**: All detections are held in memory for exactly **15 seconds** from the first detection
+
+3. **Counting Mechanism**: During the 15-second window, each additional detection of the same species increments a counter
+
+4. **Variable Threshold**: The number of required detections scales with the overlap setting:
+   ```
+   Required Detections = max(1, 3 / max(0.1, 3.0 - overlap))
+   
+   Examples:
+   - overlap: 0.0 → 1 detection required (standard mode)
+   - overlap: 2.4 → 5 detections required  
+   - overlap: 2.7 → 10 detections required (typical deep detection)
+   - overlap: 2.9 → 30 detections required (very strict)
+   ```
+
+5. **Decision Point**: After exactly 15 seconds, the detection is either approved (if minimum count reached) or discarded as a false positive
+
+#### Benefits and Use Cases
+
+*   **False Positive Reduction**: Eliminates single spurious detections that don't repeat
+*   **Lower Threshold Tolerance**: Allows using lower `birdnet.threshold` values (e.g., 0.3-0.6) while maintaining accuracy
+*   **Quality Selection**: Keeps the highest confidence detection from the 15-second window
+*   **Consistent Behavior**: All detections are held for exactly 15 seconds, providing predictable timing
+
+#### System Requirements
+
+*   **CPU Load**: Significantly increases processing requirements due to higher analysis frequency
+*   **Recommended Hardware**: Raspberry Pi 4/5 or more powerful systems
+*   **Performance Monitoring**: Watch for `WARNING: BirdNET processing time exceeded buffer length` messages indicating the system cannot keep up
+
+#### Configuration
+
+*   **Docker Installation**: Deep Detection is **enabled by default** with the `install.sh` script, which benchmarks your hardware and sets appropriate overlap values
+*   **Manual Configuration**: Set `birdnet.overlap` in your `config.yaml`:
+    ```yaml
+    birdnet:
+      overlap: 2.7  # Enable deep detection (10 detections required)
+      threshold: 0.5  # Can use lower thresholds with deep detection
+    ```
+*   **Disabling**: Set `overlap: 0.0` for standard single-detection mode
+
+#### Reference
+[[GitHub Discussion #302](https://github.com/tphakala/birdnet-go/discussions/302)]
 
 ### Live Audio Streaming
 
@@ -655,6 +1062,7 @@ BirdNET-Go allows for fine-grained control over how individual species are handl
 *   **Exclude List (`exclude`):** A list of species names that should *always* be ignored, regardless of their detection confidence. This is useful for filtering out consistently problematic species or non-bird sounds that might be misidentified.
 *   **Custom Configuration (`config`):** This section allows you to define specific settings for individual species:
     *   **Custom Threshold:** You can set a unique `threshold` for a species, overriding the global `birdnet.threshold`. This is useful if you want to be more or less strict for specific birds.
+    *   **Custom Interval:** You can set a species-specific `interval` (in seconds) to control how frequently detections for that particular species are allowed. Useful for limiting overly vocal species without affecting detection rates for other birds. When set to 0 or omitted, the global `realtime.interval` value is used.
     *   **Custom Actions (`actions`):** You can define a custom action to be triggered when a specific species is detected above its threshold. Currently, only one action per species is supported.
         *   **Type:** The only supported type is `ExecuteCommand`.
         *   **Command:** The full path to the script or executable to run.
@@ -672,12 +1080,17 @@ Example `config` entry:
 
 ```yaml
 realtime:
+  interval: 15  # Default interval for most birds (15 seconds)
   species:
     config:
       "Great Tit":
         threshold: 0.65
+        interval: 30  # 30 seconds between detections for this species
+      "California Towhee":
+        interval: 300  # Limit detections to once every 5 minutes
       "Eurasian Magpie":
         threshold: 0.80
+        interval: 120  # 2 minutes between detections
         actions:
           - type: ExecuteCommand
             command: "/home/user/scripts/magpie_alert.sh"
