@@ -20,8 +20,8 @@ BirdNET-Go is an application inspired by BirdNET-Pi and BirdNET Analyzer. It aim
 * Privacy and dog bark filtering capabilities
 * Dynamic threshold adjustment for better detection
 * OAuth2 authentication options for security
-* Telemetry support with Prometheus-compatible endpoint
-* Sound level monitoring in 1/3rd octave bands with MQTT/SSE/Prometheus integration
+* Optional privacy-first error tracking and telemetry with Prometheus-compatible endpoint
+* Sound level monitoring in 1/3rd octave bands with MQTT/SSE/Prometheus integration and configurable debug logging
 
 ## Supported Platforms
 
@@ -63,6 +63,7 @@ The script will:
 - Guide you through configuration (audio input, location, language, etc.)
 - Create a systemd service for automatic start on boot
 - Set up directories for configuration and data persistence
+- Optionally configure privacy-first error tracking to help improve BirdNET-Go
 
 The installation script includes several features:
 - Support for both direct audio capture and RTSP stream sources
@@ -349,6 +350,10 @@ security:
   sessionsecret: ""  # Secret for session cookie
 
 # Output settings
+# Error tracking and telemetry (optional)
+sentry:
+  enabled: false  # true to enable privacy-first error tracking (opt-in)
+
 output:
   # SQLite database output settings
   sqlite:
@@ -1094,6 +1099,17 @@ The sound level monitoring system:
 3. **Calculates min/max/mean values** for each frequency band within the window
 4. **Publishes data via multiple channels**: MQTT, SSE, and Prometheus metrics
 
+##### Audio Processing Architecture
+
+The sound level measurement system reads the raw audio directly from the source without any equalization or filtering applied. This ensures that measurements reflect the actual acoustic environment:
+
+- **Raw Audio Input**: Audio samples are processed directly as received from the audio source (internal/myaudio/soundlevel.go:268-271)
+- **Direct Band Analysis**: Raw samples are passed through octave band filters without any pre-processing or equalization (internal/myaudio/soundlevel.go:308-310)
+- **Pure Measurement**: The octave band filters isolate specific frequency bands for measurement but do not apply any equalization - they simply measure the energy present in each frequency band (internal/myaudio/soundlevel.go:143-220)
+- **Unmodified Output**: Sound level data is sanitized for JSON compatibility and published without any acoustic modifications (internal/analysis/sound_level.go)
+
+This approach ensures that sound level measurements represent the true acoustic conditions at the monitoring location, which is essential for environmental monitoring, research applications, and compliance with acoustic measurement standards.
+
 #### Configuration
 
 Enable sound level monitoring in your `config.yaml`:
@@ -1102,8 +1118,10 @@ Enable sound level monitoring in your `config.yaml`:
 realtime:
   audio:
     soundlevel:
-      enabled: true   # Enable sound level monitoring (default: false)
-      interval: 10    # Measurement interval in seconds (default: 10)
+      enabled: true              # Enable sound level monitoring (default: false)
+      interval: 10               # Measurement interval in seconds (default: 10)
+      debug: false               # Enable debug logging (default: false)
+      debug_realtime_logging: false  # Enable per-sample debug logs (default: false)
 ```
 
 > **Note**: Sound level monitoring is disabled by default to avoid performance overhead. Enable it only if you need this functionality.
@@ -1138,14 +1156,221 @@ When MQTT is enabled, sound level data is published to the topic:
 <base_topic>/soundlevel
 ```
 
+The MQTT message uses a compact JSON format to minimize payload size:
+
+```json
+{
+  "ts": "2024-01-15T08:30:45Z",
+  "src": "USB Audio Device",
+  "nm": "Primary Microphone",
+  "dur": 10,
+  "b": {
+    "25.0_Hz": {
+      "f": 25.0,
+      "n": -85.2,
+      "x": -78.7,
+      "m": -82.1
+    },
+    "31.5_Hz": {
+      "f": 31.5,
+      "n": -83.5,
+      "x": -76.2,
+      "m": -80.3
+    },
+    "40.0_Hz": {
+      "f": 40.0,
+      "n": -81.7,
+      "x": -74.5,
+      "m": -78.6
+    },
+    "50.0_Hz": {
+      "f": 50.0,
+      "n": -79.8,
+      "x": -72.3,
+      "m": -76.4
+    },
+    "63.0_Hz": {
+      "f": 63.0,
+      "n": -77.6,
+      "x": -70.1,
+      "m": -74.2
+    },
+    "80.0_Hz": {
+      "f": 80.0,
+      "n": -75.3,
+      "x": -67.8,
+      "m": -71.9
+    },
+    "100.0_Hz": {
+      "f": 100.0,
+      "n": -72.9,
+      "x": -65.4,
+      "m": -69.5
+    },
+    "125.0_Hz": {
+      "f": 125.0,
+      "n": -70.4,
+      "x": -62.9,
+      "m": -67.0
+    },
+    "160.0_Hz": {
+      "f": 160.0,
+      "n": -67.8,
+      "x": -60.3,
+      "m": -64.4
+    },
+    "200.0_Hz": {
+      "f": 200.0,
+      "n": -65.1,
+      "x": -57.6,
+      "m": -61.7
+    },
+    "250.0_Hz": {
+      "f": 250.0,
+      "n": -62.3,
+      "x": -54.8,
+      "m": -58.9
+    },
+    "315.0_Hz": {
+      "f": 315.0,
+      "n": -59.4,
+      "x": -51.9,
+      "m": -56.0
+    },
+    "400.0_Hz": {
+      "f": 400.0,
+      "n": -56.4,
+      "x": -48.9,
+      "m": -53.0
+    },
+    "500.0_Hz": {
+      "f": 500.0,
+      "n": -53.3,
+      "x": -45.8,
+      "m": -49.9
+    },
+    "630.0_Hz": {
+      "f": 630.0,
+      "n": -50.1,
+      "x": -42.6,
+      "m": -46.7
+    },
+    "800.0_Hz": {
+      "f": 800.0,
+      "n": -46.8,
+      "x": -39.3,
+      "m": -43.4
+    },
+    "1.0_kHz": {
+      "f": 1000.0,
+      "n": -43.3,
+      "x": -35.8,
+      "m": -39.9
+    },
+    "1.25_kHz": {
+      "f": 1250.0,
+      "n": -39.7,
+      "x": -32.2,
+      "m": -36.3
+    },
+    "1.6_kHz": {
+      "f": 1600.0,
+      "n": -36.0,
+      "x": -28.5,
+      "m": -32.6
+    },
+    "2.0_kHz": {
+      "f": 2000.0,
+      "n": -32.2,
+      "x": -24.7,
+      "m": -28.8
+    },
+    "2.5_kHz": {
+      "f": 2500.0,
+      "n": -28.3,
+      "x": -20.8,
+      "m": -24.9
+    },
+    "3.15_kHz": {
+      "f": 3150.0,
+      "n": -24.2,
+      "x": -16.7,
+      "m": -20.8
+    },
+    "4.0_kHz": {
+      "f": 4000.0,
+      "n": -20.0,
+      "x": -12.5,
+      "m": -16.6
+    },
+    "5.0_kHz": {
+      "f": 5000.0,
+      "n": -15.7,
+      "x": -8.2,
+      "m": -12.3
+    },
+    "6.3_kHz": {
+      "f": 6300.0,
+      "n": -11.2,
+      "x": -3.7,
+      "m": -7.8
+    },
+    "8.0_kHz": {
+      "f": 8000.0,
+      "n": -6.6,
+      "x": 0.9,
+      "m": -3.2
+    },
+    "10.0_kHz": {
+      "f": 10000.0,
+      "n": -1.8,
+      "x": 5.7,
+      "m": 1.6
+    },
+    "12.5_kHz": {
+      "f": 12500.0,
+      "n": 3.1,
+      "x": 10.6,
+      "m": 6.5
+    },
+    "16.0_kHz": {
+      "f": 16000.0,
+      "n": 8.1,
+      "x": 15.6,
+      "m": 11.5
+    },
+    "20.0_kHz": {
+      "f": 20000.0,
+      "n": 13.3,
+      "x": 20.8,
+      "m": 16.7
+    }
+  }
+}
+```
+
+**Field Reference:**
+- `ts`: ISO8601 timestamp
+- `src`: Audio source identifier
+- `nm`: Human-readable name of the source
+- `dur`: Measurement duration in seconds
+- `b`: Octave bands object containing measurements for each frequency band
+  - Band key format: `<frequency>_<unit>` (e.g., "1.0_kHz", "250.0_Hz")
+  - `f`: Center frequency in Hz
+  - `n`: Minimum dB level (1 decimal place)
+  - `x`: Maximum dB level (1 decimal place)
+  - `m`: Mean/average dB level (1 decimal place)
+
 Example Home Assistant configuration:
 ```yaml
 sensor:
   - platform: mqtt
     name: "Bird Station Sound Level 1kHz"
     state_topic: "birdnet/soundlevel"
-    value_template: "{{ value_json.octave_bands['1.0_kHz'].mean_db }}"
+    value_template: "{{ value_json.b['1.0_kHz'].m }}"
     unit_of_measurement: "dB"
+    device_class: "sound_pressure"
+    state_class: "measurement"
 ```
 
 ##### SSE Streaming
@@ -1172,6 +1397,93 @@ Sound level data is exposed as Prometheus metrics:
 2. **Smart Home Integration**: Trigger actions based on ambient noise levels
 3. **Research Applications**: Collect standardized acoustic measurements alongside bird detection data
 4. **System Diagnostics**: Monitor microphone performance and environmental conditions
+
+#### Technical Details for Advanced Users
+
+##### Digital Signal Processing
+
+The sound level monitoring system implements professional-grade signal processing:
+
+1. **1/3rd Octave Band Filtering**:
+   - Implements 30 frequency bands according to ISO 266 standard
+   - Center frequencies: 25 Hz to 20 kHz in standard 1/3rd octave steps
+   - Uses 2nd order IIR biquad filters based on Robert Bristow-Johnson's audio EQ cookbook
+   - Q factor calculation: `Q = f_center / (f_high - f_low)` ≈ 4.318 for 1/3rd octave bands
+   - Includes stability checks and numerical overflow protection
+
+2. **RMS and dB Calculation**:
+   - RMS (Root Mean Square) calculation over 1-second windows
+   - dB conversion: `20 * log10(RMS)` relative to digital full scale
+   - Range clamping: -200 dB to +20 dB
+   - Non-finite value protection (NaN/Inf handling)
+
+3. **Data Aggregation**:
+   - Two-stage aggregation: 1-second measurements → 10-second statistics
+   - Provides min/max/mean for each frequency band
+   - Continuous processing with sample overflow handling
+
+##### Implementation Architecture
+
+- **Modular Design**: Separate processor instances per audio source
+- **Non-blocking Architecture**: Audio processing never blocks capture
+- **Channel-based Communication**: 100-element buffered channels
+- **Concurrent Publishing**: MQTT, SSE, and metrics updated independently
+- **Comprehensive Error Handling**: Graceful degradation on errors
+
+##### Current Limitations
+
+> **Important**: The sound level monitoring system has several limitations that users should be aware of:
+
+1. **No Absolute Calibration**:
+   - Measurements are **relative only** (not calibrated to dB SPL)
+   - Cannot provide absolute sound pressure levels
+   - Useful for relative comparisons and trend analysis, not absolute measurements
+
+2. **No Frequency Weighting**:
+   - Provides unweighted (linear) frequency response
+   - No A-weighting or C-weighting curves implemented
+   - May not correlate directly with perceived loudness
+
+3. **Fixed Aggregation Windows**:
+   - Hardcoded 10-second measurement periods
+   - Cannot adjust for different temporal resolutions
+   - The `interval` setting validates but doesn't change window size
+
+4. **Limited Statistical Analysis**:
+   - Only provides min/max/mean values
+   - No percentiles (L10, L50, L90) commonly used in environmental noise assessment
+   - No peak detection or peak hold functionality
+
+5. **Hardware Dependencies**:
+   - Assumes 16-bit audio at system sample rate (typically 48 kHz)
+   - Frequency bands above Nyquist frequency (sample_rate/2) are automatically excluded
+   - No compensation for microphone frequency response
+
+##### Debug Options
+
+For troubleshooting or detailed analysis:
+
+```yaml
+realtime:
+  audio:
+    soundlevel:
+      debug: true                    # Enable debug logging
+      debug_realtime_logging: true   # Enable per-sample logging (very verbose!)
+```
+
+Debug logs are written to `logs/soundlevel.log`. Use `debug_realtime_logging` sparingly as it generates high log volume.
+
+##### Extending the System
+
+Advanced users interested in extending the sound level monitoring capabilities should note:
+
+1. **Adding Frequency Weighting**: Could be implemented as post-RMS filter curves
+2. **Calibration Support**: Would require known reference signals and microphone sensitivity data
+3. **Additional Statistics**: Percentile tracking could be added to the aggregation system
+4. **Variable Time Windows**: The 10-second window is currently hardcoded but could be made configurable
+5. **Peak Detection**: True peak tracking would require additional buffer management
+
+The implementation provides a solid foundation for environmental sound monitoring with robust signal processing and comprehensive error handling. While it cannot provide absolute SPL measurements, it excels at relative sound level monitoring and frequency analysis for research and environmental assessment purposes.
 
 ### Integration Options
 
