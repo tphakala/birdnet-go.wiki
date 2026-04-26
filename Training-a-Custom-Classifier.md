@@ -4,14 +4,15 @@ This guide explains how to train a custom BirdNET classifier for detecting speci
 
 ## Prerequisites
 
-- BirdNET Analyzer 1.5.1 GUI
-- Audio editing software (Audacity, Izotope RX11, or similar)
+- [BirdNET Analyzer](https://github.com/birdnet-team/BirdNET-Analyzer) GUI (screenshots in this guide are from v1.5.1; [v2.4.0](https://github.com/birdnet-team/BirdNET-Analyzer/releases/tag/v2.4.0) has also been verified to work correctly, though some intermediate versions had serious bugs in the training code that produced broken models)
+- Audio editing software ([Audacity](https://www.audacityteam.org/), [iZotope RX](https://www.izotope.com/en/shop/rx.html), or similar)
 - Audio samples containing target sounds (positive matches)
 - Audio samples without target sounds (negative matches)
 
 ## Overview
 
 Training a custom BirdNET classifier requires two types of audio data:
+
 - **Positive matches**: Audio segments containing the target sound you want to detect
 - **Negative matches**: Audio segments that do not contain the target sound
 
@@ -28,6 +29,7 @@ BirdNET requires a specific folder structure for training data. Each folder repr
 **The most important folder for a well-performing classifier is the `Background` (or `Noise`) folder.** This special folder contains ambient audio samples that should NOT be matched to any specific class. It teaches the model what constitutes "nothing of interest" in your environment.
 
 The Background folder should contain:
+
 - Background hiss and static
 - Wind sounds
 - Rain and weather sounds
@@ -44,6 +46,7 @@ Here's an example of a complete training data folder structure with multiple cla
 ![Complete folder structure for BirdNET training](images/2025-08-30_19-25-36_folder_structure.PNG)
 
 The structure includes:
+
 - **Background**: Ambient sounds that should not trigger any detection
 - **Target classes**: Each folder named as `ScientificName_CommonName`
   - `Dog_Dog` - Dog bark sounds
@@ -65,12 +68,13 @@ Note: You can also create specific negative match folders using the minus prefix
 ### File Organization Guidelines
 
 For each class folder:
+
 - Save audio clips containing the target sound in the appropriately named folder
 - **Critical**: Populate the Background folder with diverse ambient sounds from your recording environment
 - BirdNET Analyzer supports a wide range of audio formats - you can mix formats like AAC, MP3, WAV, FLAC, etc. within and across folders
 - Ensure each folder has sufficient samples (minimum 10-20 clips recommended)
 
-*Personal preference note: I use uncompressed FLAC files as they provide the best flexibility for audio post-processing (noise suppression, filtering, etc.) if needed later. However, compressed formats like MP3 and AAC work perfectly fine for training.*
+_Personal preference note: I use uncompressed FLAC files as they provide the best flexibility for audio post-processing (noise suppression, filtering, etc.) if needed later. However, compressed formats like MP3 and AAC work perfectly fine for training._
 
 ## Step 1: Prepare Your Audio Data
 
@@ -85,6 +89,7 @@ However, for this task, you should use **spectrogram view** instead. The spectro
 ![Audio editor in spectrogram view (correct for this task)](images/2025-08-30_18-58-08_spectrogram.PNG)
 
 In the spectrogram view, different sounds appear as distinct patterns:
+
 - Dog barks appear as vertical bands with specific frequency characteristics
 - Background noise has different visual patterns
 - This visual distinction helps in accurately separating positive and negative samples
@@ -93,7 +98,7 @@ In the spectrogram view, different sounds appear as distinct patterns:
 
 For this example, we'll process 15-second audio clips containing dog barks:
 
-1. **Load your audio file** into your audio editor (Audacity or Izotope RX11)
+1. **Load your audio file** into your audio editor (Audacity or iZotope RX)
 2. **Switch to spectrogram view** to better visualize the sound patterns
 3. **Identify the target sounds** (dog barks in this example)
 
@@ -123,7 +128,7 @@ The negative matches are all portions of the audio that do NOT contain your targ
 
 ## Step 2: Configure BirdNET Analyzer
 
-Launch BirdNET Analyzer 1.5.1 GUI and navigate to the **Train** tab:
+Launch the BirdNET Analyzer GUI and navigate to the **Train** tab:
 
 ![BirdNET Analyzer Train tab](images/2025-08-30_19-08-07_birdnet_analyzer_gui_train.PNG)
 
@@ -155,7 +160,7 @@ Configure the following settings:
 
 **Important Note about Append Mode**: When using append mode, your custom classes (like `Dog_Dog`) are added as new labels to the existing BirdNET model. If a label already exists in the base model, BirdNET-Go will intelligently handle matching labels as a single species, preventing duplicate detections.
 
-*Note: These values were determined through trial and error and I have found that they work well for classifiers used with BirdNET-Go in non-scientific setting*
+_Note: These values were determined through trial and error and I have found that they work well for classifiers used with BirdNET-Go in non-scientific setting_
 
 ## Step 3: Train the Classifier
 
@@ -166,6 +171,7 @@ Once all settings are configured:
 3. Wait for training to complete
 
 The training process will:
+
 - Load and preprocess your audio data
 - Segment the audio into 3-second chunks
 - Train the neural network on these segments
@@ -187,7 +193,7 @@ After training completes, you'll have a custom classifier file that can be used 
 2. **Quality negative samples**: Ensure negative samples represent the typical environment where detection will occur
 3. **Balanced dataset**: Try to have roughly equal amounts of positive and negative training data
 4. **Iterative refinement**: Test your classifier and retrain with adjusted parameters or additional data as needed
-5. **Audio quality**: Use high-quality recordings when possible (at least 16kHz sample rate)
+5. **Audio quality**: Use high-quality recordings when possible (48kHz sample rate is ideal since BirdNET resamples all audio to 48kHz internally)
 6. **Background folder importance**: Always include a well-populated Background folder with diverse ambient sounds
 
 ## Troubleshooting
