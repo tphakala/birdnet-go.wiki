@@ -14,6 +14,7 @@ Welcome to the BirdNET-Go documentation. This index will help you navigate throu
 * [Docker Compose Installation](docker_compose_guide.md) - Setting up BirdNET-Go with Docker Compose
 * [Manual Docker Installation](installation.md#manual-docker-installation-advanced-linux-only) - Advanced Docker setup
 * [Manual Binary Installation](installation.md#manual-binary-installation-all-platforms) - Windows, macOS, and Linux binary installation
+* [ONNX Runtime Installation](ONNX-Runtime-Installation) - Installing ONNX Runtime on Linux, macOS, and Windows
 
 ## Advanced Features
 
