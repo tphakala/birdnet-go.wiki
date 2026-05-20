@@ -14,7 +14,7 @@ ONNX Runtime is a shared library required by BirdNET-Go for neural network infer
 
 ## Required Version
 
-BirdNET-Go currently requires **ONNX Runtime 1.25.1**. Using a different version may work but is not tested.
+BirdNET-Go requires **ONNX Runtime 1.25.x**. The Go bindings (`onnxruntime_go`) are compiled against `ORT_API_VERSION 25`, which only exists in the 1.25.x series. Older versions (1.24.x and below) and newer major versions will fail to load.
 
 ## Installing from Release Tarballs
 
