@@ -27,7 +27,7 @@ Every release tarball includes the ONNX Runtime library for the target platform.
 tar xzf birdnet-go-linux-amd64-*.tar.gz
 
 # Install the library system-wide
-sudo cp libonnxruntime.so /usr/local/lib/
+sudo cp libonnxruntime.so /usr/lib/
 sudo ldconfig
 
 # Verify
@@ -37,7 +37,7 @@ ldconfig -p | grep onnxruntime
 Expected output:
 
 ```
-libonnxruntime.so (libc6,x86-64) => /usr/local/lib/libonnxruntime.so
+libonnxruntime.so (libc6,x86-64) => /usr/lib/libonnxruntime.so
 ```
 
 If you don't have root access, use `LD_LIBRARY_PATH` instead:
@@ -108,7 +108,7 @@ curl -fsSL "https://github.com/microsoft/onnxruntime/releases/download/v${VERSIO
   -o onnxruntime.tgz
 
 tar xzf onnxruntime.tgz --strip-components=1
-sudo cp lib/libonnxruntime*.so* /usr/local/lib/
+sudo cp lib/libonnxruntime*.so* /usr/lib/
 sudo ldconfig
 rm -rf onnxruntime.tgz include lib
 ```
@@ -122,7 +122,7 @@ curl -fsSL "https://github.com/microsoft/onnxruntime/releases/download/v${VERSIO
   -o onnxruntime.tgz
 
 tar xzf onnxruntime.tgz --strip-components=1
-sudo cp lib/libonnxruntime*.so* /usr/local/lib/
+sudo cp lib/libonnxruntime*.so* /usr/lib/
 sudo ldconfig
 rm -rf onnxruntime.tgz include lib
 ```
@@ -204,7 +204,7 @@ Platforms marked with "-" are not officially supported but may work with manual 
 ldconfig -p | grep onnxruntime
 
 # Check the library version
-readelf -d /usr/local/lib/libonnxruntime.so | grep SONAME
+readelf -d /usr/lib/libonnxruntime.so | grep SONAME
 ```
 
 ### macOS
@@ -249,7 +249,7 @@ error while loading shared libraries: libonnxruntime.so: cannot open shared obje
 
 ```bash
 # Option 1: Install system-wide
-sudo cp libonnxruntime.so /usr/local/lib/
+sudo cp libonnxruntime.so /usr/lib/
 sudo ldconfig
 
 # Option 2: Set library path for current session
@@ -285,7 +285,7 @@ If BirdNET-Go reports version incompatibility errors, download the exact version
 **Linux:** Ensure the library file is readable:
 
 ```bash
-sudo chmod 644 /usr/local/lib/libonnxruntime.so
+sudo chmod 644 /usr/lib/libonnxruntime.so
 sudo ldconfig
 ```
 
