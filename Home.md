@@ -37,6 +37,7 @@ Welcome to the BirdNET-Go documentation. This index will help you navigate throu
 
 ## Troubleshooting & Support
 
+* [Database Doctor](Database-Doctor) - Diagnose and repair SQLite database issues after upgrades
 * [Docker Troubleshooting](BirdNET‐Go-Guide#docker-installation-troubleshooting) - Resolving common Docker issues
 * [Support Script](BirdNET‐Go-Guide#support-script) - Generating diagnostic information
 * [Reporting Issues](BirdNET‐Go-Guide#reporting-issues) - How to effectively report bugs
