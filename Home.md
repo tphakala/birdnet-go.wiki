@@ -4,7 +4,7 @@ Welcome to the BirdNET-Go documentation. This index will help you navigate throu
 
 ## Getting Started
 
-* [Frequently Asked Questions](faq.md) - Common questions, problems, and quick fixes
+* [Frequently Asked Questions](FAQ) - Common questions, problems, and quick fixes
 * [BirdNET‐Go Guide](https://github.com/tphakala/birdnet-go/wiki/BirdNET%E2%80%90Go-Guide) - Overview and basic concepts
 * [Installation Guide](installation.md) - Comprehensive installation instructions for all methods
 * [Recommended Hardware](hardware.md) - Hardware recommendations for optimal performance
@@ -38,7 +38,7 @@ Welcome to the BirdNET-Go documentation. This index will help you navigate throu
 
 ## Troubleshooting & Support
 
-* [Frequently Asked Questions](faq.md) - Common questions, problems, and quick fixes
+* [Frequently Asked Questions](FAQ) - Common questions, problems, and quick fixes
 * [Database Doctor](Database-Doctor) - Diagnose and repair SQLite database issues after upgrades
 * [Docker Troubleshooting](BirdNET‐Go-Guide#docker-installation-troubleshooting) - Resolving common Docker issues
 * [Support Script](BirdNET‐Go-Guide#support-script) - Generating diagnostic information
