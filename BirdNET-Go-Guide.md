@@ -1,5 +1,8 @@
 # BirdNET-Go
 
+<!-- wiki-sync:managed -->
+> **This page is generated.** It is published automatically from [`doc/wiki/guide.md`](https://github.com/tphakala/birdnet-go/blob/main/doc/wiki/guide.md) in the BirdNET-Go repository. Do not edit it here; changes are overwritten on the next sync. To propose a change, open a pull request against the source file.
+
 BirdNET-Go is an application inspired by BirdNET-Pi and BirdNET Analyzer. It aims to be a high-performance and easy-to-deploy alternative to both of these.
 
 ## BirdNET-Go Features
@@ -8,8 +11,7 @@ BirdNET-Go is an application inspired by BirdNET-Pi and BirdNET Analyzer. It aim
 - 24/7 real-time analysis of soundcard capture
 - Real-time analysis output compatible with OBS chat log input for wildlife streams
 - BirdWeather API support for real-time analysis
-- File analysis of WAV files
-- Analysis output options: Raven table, CSV file, SQLite, or MySQL database
+- Analysis output options: SQLite or MySQL database
 - Localized species labels, with extensive language support (over 30 languages)
 - Runs on Windows, Linux (including Raspberry Pi), and macOS
 - Minimal runtime dependencies; the BirdNET TensorFlow Lite model and other supporting files are embedded in the executable
@@ -36,7 +38,7 @@ BirdNET-Go has been successfully tested on:
 
 For 24/7 real-time detection, the Raspberry Pi 3B+ is more than sufficient. It can process 3-second segments in approximately 500ms.
 
-See the [Recommended Hardware](hardware.md) document for detailed recommendations on hardware for optimal performance, especially regarding the web interface and advanced features.
+See the [Recommended Hardware](hardware) document for detailed recommendations on hardware for optimal performance, especially regarding the web interface and advanced features.
 
 Note: TPU accelerators such as Coral.AI are not supported due to incompatibility with the BirdNET tflite model.
 
@@ -88,7 +90,7 @@ A [premade docker-compose.yml](https://github.com/tphakala/birdnet-go/blob/main/
 - Device mounts for sound card access
 - An optional Cloudflared service (commented out) for secure internet access
 
-See the [Docker Compose Guide](docker_compose_guide.md) for detailed instructions on setting up BirdNET-Go with Docker Compose, including internet access configuration using Cloudflare Tunnel and security options.
+See the [Docker Compose Guide](docker_compose_guide) for detailed instructions on setting up BirdNET-Go with Docker Compose, including internet access configuration using Cloudflare Tunnel and security options.
 
 ### Manual Installation
 
@@ -99,7 +101,10 @@ Pre-compiled BirdNET-Go executables are also available at https://github.com/tph
 BirdNET-Go has minimal external dependencies, but requires a few specific tools for certain features:
 
 - **TensorFlow Lite C library**: Required for the core audio analysis functionality
-- **FFmpeg**: Required for RTSP stream capture, audio export to formats other than WAV (MP3, AAC, FLAC, Opus), and for the HLS live stream feature in the web interface
+- **FFmpeg**: Required for RTSP stream capture, the HLS live stream feature in the web interface, on-demand clip transcoding in the web interface, and audio export to MP3. WAV and FLAC are encoded natively and do not need FFmpeg. AAC and Opus export uses FFmpeg by default, but native encoders for both are available as an opt-in preview via the `BIRDNET_AAC_ENCODER=native` and `BIRDNET_OPUS_ENCODER=native` environment variables. The HLS live stream also runs through FFmpeg by default; setting `BIRDNET_HLS_ENCODER=native` switches it to a pure-Go encoder and muxer, as an opt-in preview. Loudness normalization of saved clips is done natively for every format and no longer needs FFmpeg.
+
+  With `BIRDNET_HLS_ENCODER=native` the live stream is encoded in-process and served from memory, so nothing is written to the HLS directory. Note two differences from the FFmpeg path while the preview is in place: the output sample rate is fixed at 48 kHz, so `webserver.livestream.samplerate` has no effect (a warning is logged if it is set to anything else), and `webserver.livestream.ffmpegloglevel` no longer applies since there is no FFmpeg process to configure.
+
 - **SoX**: Required for rendering spectrograms in the web interface
 
 > **Note**: When using the Docker installation method, all these dependencies are already included in the Docker image, so you don't need to install them separately. This is one of the major advantages of using the Docker-based installation.
@@ -204,6 +209,7 @@ realtime:
         maxage: 30d # Maximum age of audio clips to keep
         maxusage: 85% # Maximum disk usage percentage before cleanup
         minclips: 5 # Minimum number of clips per species to keep
+        checkInterval: 15 # Cleanup check interval in minutes (default: 15)
     equalizer:
       enabled: false # Enable equalizer filters
       filters:
@@ -359,7 +365,11 @@ webserver:
 # Security settings
 security:
   debug: false # Enable debug mode for security features
-  host: "" # Primary hostname used for TLS certificates and OAuth redirect URLs
+  host:
+    "" # Primary hostname used for TLS certificates, OAuth redirect URLs, and notification links
+    # Set this to your public hostname when using a reverse proxy (e.g., "birdnet.home.arpa")
+    # Can also be set via BIRDNET_HOST environment variable
+    # Falls back to "localhost" if not configured (works for direct access only)
   autotls: false # Enable automatic TLS certificate management using Let's Encrypt
   redirecttohttps: true # Redirect HTTP to HTTPS
   allowsubnetbypass:
@@ -419,8 +429,6 @@ birdnet [command] [flags]
 **Available Commands:**
 
 - `realtime`: (Default) Starts the real-time analysis using the configuration file.
-- `file`: Analyzes a single audio file. Requires `-i <filepath>`.
-- `directory`: Analyzes all audio files in a directory. Requires `-i <dirpath>`. Can optionally use `--recursive` and `--watch`.
 - `benchmark`: Runs a performance benchmark on the current system.
 - `range`: Manages the range filter database (used for location-based species filtering).
   - `range update`: Downloads or updates the range filter database.
@@ -435,6 +443,7 @@ birdnet [command] [flags]
 
 Many configuration options can be overridden via command-line flags (e.g., `--threshold 0.7`, `--locale fr`). Run `birdnet [command] --help` to see all available flags for a specific command. Some common global flags include:
 
+- `-c, --config`: Path to a custom configuration file (overrides default location).
 - `-d, --debug`: Enable debug output.
 - `-s, --sensitivity`: Set sigmoid sensitivity (0.0 to 1.5).
 - `-t, --threshold`: Set confidence threshold (0.1 to 1.0).
@@ -442,6 +451,29 @@ Many configuration options can be overridden via command-line flags (e.g., `--th
 - `--locale`: Set language for labels (e.g., `en-us`, `de`).
 - `--latitude`, `--longitude`: Set location coordinates.
 - `--overlap`: Set analysis overlap (0.0 to 2.9).
+
+#### Using a Custom Configuration File
+
+By default, BirdNET-Go looks for `config.yaml` in the [default configuration locations](#configuration-file-locations) for your operating system. You can override this with the `--config` or `-c` flag to use a configuration file at any path:
+
+```bash
+# Use a specific config file
+birdnet serve --config /path/to/my-config.yaml
+
+# Short form
+birdnet serve -c /path/to/my-config.yaml
+
+# Equals syntax
+birdnet serve --config=/path/to/my-config.yaml
+```
+
+This is useful for:
+
+- **Running multiple instances** with different configurations (e.g., different audio sources or detection thresholds) on the same host.
+- **Container deployments** where the config file is mounted at a non-standard path.
+- **Testing** with scenario-specific configurations.
+
+> **Note:** If the specified config file does not exist, BirdNET-Go will exit with an error rather than creating a default configuration at that path.
 
 ### Supported Languages for Species Labels
 
@@ -964,7 +996,7 @@ realtime:
 
 ### Stage 3: Deep Detection Filter
 
-[Deep Detection](BirdNET‐Go-Guide#deep-detection) uses the `overlap` setting to require multiple detections of the same species within a configurable detection window before accepting it, significantly reducing false positives.
+[Deep Detection](BirdNET-Go-Guide#deep-detection) uses the `overlap` setting to require multiple detections of the same species within a configurable detection window before accepting it, significantly reducing false positives.
 
 #### How It Works:
 
@@ -978,8 +1010,8 @@ birdnet:
 realtime:
   audio:
     export:
-      length: 15      # Audio clip length in seconds
-      preCapture: 3   # Pre-detection buffer in seconds
+      length: 15 # Audio clip length in seconds
+      preCapture: 3 # Pre-detection buffer in seconds
 ```
 
 **Exact Minimum Detections Calculation:**
@@ -1292,9 +1324,9 @@ BirdNET-Go can be securely exposed to the internet, allowing you to monitor your
 - **Performance Benefits**: Static content like spectrograms and audio clips are cached on Cloudflare's global network
 - **Simple Setup**: Works with any BirdNET-Go installation method (Docker, Docker Compose, or binary)
 
-For detailed setup instructions and security best practices, see the dedicated [Cloudflare Tunnel Guide](cloudflare_tunnel_guide.md).
+For detailed setup instructions and security best practices, see the dedicated [Cloudflare Tunnel Guide](cloudflare_tunnel_guide).
 
-> **IMPORTANT SECURITY WARNING**: When exposing BirdNET-Go to the internet, always enable authentication through one of the available methods (Basic Auth, Google OAuth, or GitHub OAuth). Without authentication, anyone with your URL can access your system, delete your data, change settings, and view your location. See the [Authentication section](cloudflare_tunnel_guide.md#enabling-authentication) of the guide for details.
+> **IMPORTANT SECURITY WARNING**: When exposing BirdNET-Go to the internet, always enable authentication through one of the available methods (Basic Auth, Google OAuth, or GitHub OAuth). Without authentication, anyone with your URL can access your system, delete your data, change settings, and view your location. See the [Authentication section](cloudflare_tunnel_guide#enabling-authentication) of the guide for details.
 
 ### Weather Integration
 
@@ -1318,7 +1350,7 @@ BirdNET-Go offers advanced audio processing capabilities:
 
 If you enable audio clip exporting (`realtime.audio.export.enabled: true`), BirdNET-Go can automatically manage disk space by deleting older recordings based on configured retention policies. This prevents your disk from filling up over time.
 
-The cleanup task runs periodically (every few minutes) to check if clips need to be deleted based on the selected policy.
+The cleanup task runs periodically to check if clips need to be deleted based on the selected policy. The check interval is configurable to balance between timely cleanup and system resource usage.
 
 Configure these options under `realtime.audio.export.retention` in your `config.yaml`:
 
@@ -1329,6 +1361,7 @@ Configure these options under `realtime.audio.export.retention` in your `config.
 - **`maxage`**: (Used with `policy: age`) Maximum age for clips (e.g., `30d` for 30 days, `7d` for 7 days, `24h` for 24 hours). Clips older than this will be deleted.
 - **`maxusage`**: (Used with `policy: usage`) The target maximum disk usage percentage (e.g., `85%`). Cleanup triggers when usage exceeds this threshold.
 - **`minclips`**: (Used with `policy: usage`) The minimum number of clips to keep for each species, even when cleaning up based on disk usage. This ensures you retain at least some recent examples per species.
+- **`checkInterval`**: How often to check if cleanup is needed, in minutes (default: 15). Higher values reduce CPU/IO overhead but may delay cleanup. For usage-based policy, disk usage is checked first before scanning files, so setting this too low won't waste resources when disk usage is below threshold.
 
 ### Security Features
 
@@ -1375,7 +1408,7 @@ BirdNET-Go supports OAuth2 authentication with Google and GitHub for secure acce
    - In your BirdNET-Go web interface, go to Settings → Security
    - Enable Google OAuth and enter:
      - **Client ID**: Your Google OAuth Client ID
-     - **Client Secret**: Your Google OAuth Client Secret  
+     - **Client Secret**: Your Google OAuth Client Secret
      - **User ID** (optional): Restrict access to specific Google account by entering the user's email address
 
 ##### GitHub OAuth Setup
@@ -1408,20 +1441,20 @@ BirdNET-Go supports OAuth2 authentication with Google and GitHub for secure acce
 
 ```yaml
 security:
-  host: "yourdomain.com"  # Your domain for HTTPS
-  autotls: true          # Enable automatic HTTPS certificates
-  
+  host: "yourdomain.com" # Your domain for HTTPS
+  autotls: true # Enable automatic HTTPS certificates
+
   googleauth:
     enabled: true
     clientid: "123456789-abcdefghijklmnop.apps.googleusercontent.com"
     clientsecret: "GOCSPX-your-secret-key-here"
-    userid: "user@gmail.com"  # Optional: restrict to specific user
-  
+    userid: "user@gmail.com" # Optional: restrict to specific user
+
   githubauth:
     enabled: true
     clientid: "Ov23liABCDEFGHIJ1234"
     clientsecret: "your-github-secret-key-here"
-    userid: "yourusername"    # Optional: restrict to specific user
+    userid: "yourusername" # Optional: restrict to specific user
 ```
 
 **Environment variables** (Docker):
@@ -1449,15 +1482,18 @@ BIRDNET_SECURITY_GITHUBAUTH_USERID=yourusername
 ##### Troubleshooting OAuth
 
 **"Invalid redirect URI" errors**:
+
 - Ensure your callback URL in the OAuth app configuration exactly matches the format shown in BirdNET-Go settings
 - Check that the protocol (http/https) and port number are correct
 - The callback URL should end with `/auth/google/callback` or `/auth/github/callback`
 
 **"Access blocked" errors**:
+
 - For Google OAuth: Ensure your app is verified or add your email to test users
 - For GitHub OAuth: Verify the OAuth app is active and the callback URL is correct
 
 **Login button not appearing**:
+
 - Check that OAuth is enabled in BirdNET-Go settings
 - Verify your client ID and client secret are correctly configured
 - Check the browser console for JavaScript errors
@@ -1993,6 +2029,47 @@ BirdNET-Go includes a comprehensive push notification system that can send real-
 
 The push notification system supports multiple delivery methods (providers) and can be configured to send different types of notifications to different services based on priority, type, or custom filters. Each provider operates independently with built-in resilience features like automatic retries, circuit breakers, and rate limiting.
 
+#### Configuring Notification URLs
+
+Push notifications for new bird detections include clickable links to view the detection details in the web interface. To ensure these URLs work correctly when accessing BirdNET-Go through a reverse proxy or from remote locations, you need to configure the hostname:
+
+**Configuration Methods (in priority order):**
+
+1. **Config file** - Set `security.host` in your `config.yaml`:
+
+   ```yaml
+   security:
+     host: "birdnet.home.arpa" # Your public hostname
+   ```
+
+2. **Environment variable** - Set `BIRDNET_HOST` (useful for Docker):
+
+   ```bash
+   export BIRDNET_HOST=birdnet.home.arpa
+   # or with Docker:
+   docker run -e BIRDNET_HOST=birdnet.home.arpa tphakala/birdnet-go
+   ```
+
+3. **Localhost fallback** - If neither is set, URLs will use `localhost` (works only for direct local access)
+
+**Docker Compose Example:**
+
+```yaml
+services:
+  birdnet-go:
+    image: tphakala/birdnet-go:nightly
+    environment:
+      - BIRDNET_HOST=birdnet.home.arpa # Set your hostname here
+      - TZ=US/Eastern
+    # ... rest of configuration
+```
+
+**Why This Matters:**
+
+Without proper hostname configuration, notification URLs will show as `http://localhost:8080/ui/detections/12345`, which won't work when clicked from a phone or remote device. With the hostname configured, URLs will correctly show as `http://birdnet.home.arpa/ui/detections/12345`.
+
+> **Note**: A warning will be logged if BirdNET-Go falls back to using localhost for notification URLs. Configure the hostname using either method above to resolve this warning.
+
 #### Supported Providers
 
 BirdNET-Go supports three types of push notification providers:
@@ -2035,18 +2112,121 @@ notification:
 Each service has its own URL format. Common examples:
 
 - **Telegram**: `telegram://<bot_token>@telegram?chats=<chat_id>`
-- **Discord**: `discord://<webhook_token>@<webhook_id>`
+- **Discord**: `discord://<webhook_token>@<webhook_id>` (add `?splitLines=No` if using a custom multi-line message template to prevent each line from becoming a separate embed)
 - **Slack**: `slack://token-a/token-b/token-c`
 - **Email**: `smtp://username:password@host:port/?from=sender@example.com&to=recipient@example.com`
 - **Pushover**: `pushover://shoutrrr:<api_token>@<user_key>`
 
 For complete URL format documentation, see the [Shoutrrr documentation](https://containrrr.dev/shoutrrr/v0.8/services/overview/).
 
+###### Discord Setup Guide
+
+Discord is one of the most popular notification targets. Here's how to set it up:
+
+**Step 1: Create a Discord Webhook**
+
+1. Open your Discord server
+2. Go to **Server Settings** → **Integrations** → **Webhooks**
+3. Click **New Webhook**
+4. Choose the channel where you want notifications to appear
+5. Copy the webhook URL — it looks like: `https://discord.com/api/webhooks/1234567890/abcDEFghiJKLmnoPQRstu`
+
+**Step 2: Convert to Shoutrrr URL Format**
+
+The Discord webhook URL needs to be converted to Shoutrrr's format:
+
+```
+Discord webhook:  https://discord.com/api/webhooks/{webhook_id}/{webhook_token}
+Shoutrrr format:  discord://{webhook_token}@{webhook_id}
+```
+
+For example:
+
+```
+https://discord.com/api/webhooks/1234567890/abcDEFghiJKLmnoPQRstu
+→ discord://abcDEFghiJKLmnoPQRstu@1234567890
+```
+
+**Step 3: Configure in BirdNET-Go**
+
+Via the web UI:
+
+1. Go to **Settings** → **Notifications** → **Channels**
+2. Click **Add Provider**
+3. Set type to **Shoutrrr**, enter the `discord://...` URL
+4. Make sure filter types include **detection** and **warning**
+5. Click **Save**
+
+Or via `config.yaml`:
+
+```yaml
+notification:
+  push:
+    enabled: true
+    providers:
+      - type: shoutrrr
+        enabled: true
+        name: "discord"
+        urls:
+          - "discord://<webhook_token>@<webhook_id>"
+        timeout: 10s
+        filter:
+          types: ["detection", "warning"]
+```
+
+**Discord Rich Embeds with Thumbnails**
+
+For rich notifications with bird images, species fields, and color-coded embeds, use the **webhook provider** instead of Shoutrrr. This sends Discord's native embed format directly:
+
+```yaml
+notification:
+  push:
+    enabled: true
+    providers:
+      - type: webhook
+        enabled: true
+        name: "discord-rich"
+        endpoints:
+          - url: "https://discord.com/api/webhooks/<id>/<token>"
+            method: POST
+            headers:
+              Content-Type: "application/json"
+            timeout: 10s
+        filter:
+          types: ["detection"]
+        template: >-
+          {"embeds":[{"title":"{{.Title}}",
+          "description":"{{.Message}}",
+          "color":3066993,
+          "thumbnail":{"url":"{{index .Metadata `bg_image_url`}}"},
+          "fields":[
+          {"name":"Species","value":"{{index .Metadata `species`}}","inline":true},
+          {"name":"Confidence","value":"{{index .Metadata `bg_confidence_percent`}}%","inline":true},
+          {"name":"Location","value":"{{index .Metadata `bg_location`}}","inline":true}],
+          "footer":{"text":"BirdNET-Go"}}]}
+```
+
+This produces Discord messages with:
+
+- Bird species thumbnail image
+- Green color bar (color code `3066993` = green; use `15158332` for red, `3447003` for blue)
+- Species name, confidence, and location as inline fields
+
+> **Note**: The `bg_*` metadata fields (bird image URL, confidence, location, etc.) are populated for detection notifications. See [template variables](#available-template-fields) below for the full list.
+
+**Troubleshooting Discord**
+
+- **Notifications not arriving?** Make sure push notifications are enabled and the filter types include `detection`. New species detections use notification type `detection`.
+- **"Test Provider" works but real detections don't?** Check that the daylight filter isn't blocking detections for nocturnal species during daytime (Settings → Detection Filters).
+- **Settings lost after restart?** Ensure the config file is writable and the settings were saved (check for a success toast in the web UI).
+- **Empty thumbnail in rich embeds?** The `bg_image_url` field requires the image provider cache to have fetched the species image. The first detection of a species may not have an image immediately.
+
 ##### 2. Webhook (Custom HTTP)
 
 The webhook provider sends notifications as HTTP requests to custom endpoints, ideal for integrating with your own services, APIs, or automation platforms.
 
 **Features:**
+
 - Supports POST, PUT, and PATCH methods
 - Multiple authentication types (Bearer, Basic, Custom headers)
 - Custom JSON templates
@@ -2070,7 +2250,7 @@ notification:
               Content-Type: "application/json"
             auth:
               type: bearer
-              token: "${API_TOKEN}"  # Reads from environment variable
+              token: "${API_TOKEN}" # Reads from environment variable
         filter:
           types: ["detection"]
           metadata_filters:
@@ -2080,15 +2260,17 @@ notification:
 **Authentication Types:**
 
 1. **Bearer Token** (recommended for most APIs):
+
 ```yaml
 auth:
   type: bearer
-  token: "${API_TOKEN}"  # From environment variable
+  token: "${API_TOKEN}" # From environment variable
   # OR
-  token_file: "/run/secrets/api_token"  # From file (Kubernetes/Docker Swarm)
+  token_file: "/run/secrets/api_token" # From file (Kubernetes/Docker Swarm)
 ```
 
 2. **Basic Authentication**:
+
 ```yaml
 auth:
   type: basic
@@ -2097,6 +2279,7 @@ auth:
 ```
 
 3. **Custom Header**:
+
 ```yaml
 auth:
   type: custom
@@ -2121,6 +2304,7 @@ template: |
 ```
 
 Available template fields:
+
 - `{{.ID}}` - Notification unique ID
 - `{{.Type}}` - Notification type (error, warning, info, detection, system)
 - `{{.Priority}}` - Priority level (critical, high, medium, low)
@@ -2128,7 +2312,24 @@ Available template fields:
 - `{{.Message}}` - Notification message
 - `{{.Component}}` - Component that generated the notification
 - `{{.Timestamp}}` - ISO 8601 timestamp
-- `{{.Metadata.key}}` - Any metadata field (e.g., confidence, species)
+- `{{index .Metadata "key"}}` - Any metadata field (use backticks inside YAML: `` `key` ``)
+
+**Detection metadata fields** (available for bird detection notifications):
+
+| Template Syntax                               | Description                           |
+| --------------------------------------------- | ------------------------------------- |
+| `{{index .Metadata "species"}}`               | Bird common name                      |
+| `{{index .Metadata "scientific_name"}}`       | Scientific name                       |
+| `{{index .Metadata "confidence"}}`            | Confidence (0.0-1.0)                  |
+| `{{index .Metadata "bg_image_url"}}`          | Bird species thumbnail URL            |
+| `{{index .Metadata "bg_confidence_percent"}}` | Confidence as percentage (e.g., "99") |
+| `{{index .Metadata "bg_detection_time"}}`     | Detection time (e.g., "14:30:45")     |
+| `{{index .Metadata "bg_detection_date"}}`     | Detection date (e.g., "2026-03-21")   |
+| `{{index .Metadata "bg_detection_id"}}`       | Database detection ID                 |
+| `{{index .Metadata "bg_detection_url"}}`      | Full URL to detection in web UI       |
+| `{{index .Metadata "bg_location"}}`           | Formatted coordinates                 |
+| `{{index .Metadata "bg_latitude"}}`           | GPS latitude                          |
+| `{{index .Metadata "bg_longitude"}}`          | GPS longitude                         |
 
 ##### 3. Script (Custom Scripts)
 
@@ -2148,7 +2349,7 @@ notification:
         environment:
           SLACK_WEBHOOK: "${SLACK_WEBHOOK_URL}"
           LOG_PATH: "/var/log/birdnet"
-        input_format: both  # "json", "env", or "both"
+        input_format: both # "json", "env", or "both"
         filter:
           types: ["detection"]
           priorities: ["high", "critical"]
@@ -2217,10 +2418,11 @@ Limit notifications to specific types:
 
 ```yaml
 filter:
-  types: ["error", "detection"]  # Only errors and detections
+  types: ["error", "detection"] # Only errors and detections
 ```
 
 Available types:
+
 - `error` - System errors and failures
 - `warning` - Warnings and potential issues
 - `info` - Informational messages
@@ -2233,10 +2435,11 @@ Limit notifications to specific priority levels:
 
 ```yaml
 filter:
-  priorities: ["critical", "high"]  # Only urgent notifications
+  priorities: ["critical", "high"] # Only urgent notifications
 ```
 
 Available priorities:
+
 - `critical` - Immediate action required
 - `high` - Important but not urgent
 - `medium` - Normal priority
@@ -2248,7 +2451,7 @@ Limit notifications from specific system components:
 
 ```yaml
 filter:
-  components: ["birdnet", "audio"]  # Only BirdNET and audio components
+  components: ["birdnet", "audio"] # Only BirdNET and audio components
 ```
 
 ##### Filter by Metadata
@@ -2258,11 +2461,12 @@ Filter based on notification metadata, including confidence thresholds for bird 
 ```yaml
 filter:
   metadata_filters:
-    confidence: ">0.8"  # Only high-confidence detections
-    species: "Northern Cardinal"  # Only specific species
+    confidence: ">0.8" # Only high-confidence detections
+    species: "Northern Cardinal" # Only specific species
 ```
 
 **Confidence Operators:**
+
 - `>` - Greater than (e.g., `">0.8"`)
 - `>=` - Greater than or equal to (e.g., `">=0.75"`)
 - `<` - Less than (e.g., `"<0.5"`)
@@ -2276,7 +2480,7 @@ filter:
   types: ["detection"]
   priorities: ["high", "critical"]
   metadata_filters:
-    confidence: ">=0.85"  # Only 85%+ confidence
+    confidence: ">=0.85" # Only 85%+ confidence
 ```
 
 #### Advanced Configuration
@@ -2290,12 +2494,13 @@ notification:
   push:
     circuit_breaker:
       enabled: true
-      max_failures: 5           # Failures before circuit opens
-      timeout: 30s              # Time before retry attempt
+      max_failures: 5 # Failures before circuit opens
+      timeout: 30s # Time before retry attempt
       half_open_max_requests: 1 # Test requests in half-open state
 ```
 
 **How it works:**
+
 1. **Closed** (normal): All requests pass through
 2. **Open** (after max_failures): All requests blocked
 3. **Half-Open** (after timeout): Limited test requests allowed
@@ -2310,8 +2515,8 @@ notification:
   push:
     health_check:
       enabled: true
-      interval: 60s  # Check every minute
-      timeout: 10s   # Health check timeout
+      interval: 60s # Check every minute
+      timeout: 10s # Health check timeout
 ```
 
 ##### Rate Limiting
@@ -2323,8 +2528,8 @@ notification:
   push:
     rate_limiting:
       enabled: true
-      requests_per_minute: 60  # Average request rate
-      burst_size: 10           # Maximum burst capacity
+      requests_per_minute: 60 # Average request rate
+      burst_size: 10 # Maximum burst capacity
 ```
 
 > **Note**: Rate limiting is disabled by default. Circuit breakers usually provide sufficient protection.
@@ -2354,7 +2559,7 @@ notification:
       timeout: 10s
 
     rate_limiting:
-      enabled: false  # Use circuit breakers instead
+      enabled: false # Use circuit breakers instead
 
     providers:
       # Telegram: Critical errors and high-confidence detections
@@ -2513,7 +2718,7 @@ chmod 0400 /path/to/secret  # Read-only for owner
 Enable debug logging to troubleshoot issues:
 
 ```yaml
-debug: true  # Enable global debug logging
+debug: true # Enable global debug logging
 
 notification:
   push:
@@ -2522,6 +2727,7 @@ notification:
 ```
 
 Debug logs will show:
+
 - Provider initialization
 - Filter evaluation decisions
 - Circuit breaker state changes
@@ -2866,7 +3072,7 @@ Sent when a new bird detection occurs and passes all filters.
   "longitude": 24.9384,
   "clipName": "eurasian_blackbird_87p_20240115T083045Z.wav",
   "birdImage": {
-    "url": "https://example.com/bird-image.jpg",
+    "url": "/api/v2/media/image/Turdus%20merula",
     "attribution": "Image by Photographer Name",
     "license": "CC BY-SA 4.0",
     "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
@@ -2875,6 +3081,13 @@ Sent when a new bird detection occurs and passes all filters.
   "eventType": "new_detection"
 }
 ```
+
+`birdImage.url` is a path on this BirdNET-Go instance, not an address on the image
+provider. It is always present, so it is not a signal that an image exists: the server
+resolves species images in the background, and the endpoint answers `503` while a fetch
+is still in flight and `404` for a species that has no image. Resolve it against your
+BirdNET-Go base URL and handle both statuses, retrying a `503` after the `Retry-After`
+it advertises.
 
 #### 3. Heartbeat Event
 
@@ -2918,8 +3131,11 @@ Perfect for web dashboards or browser-based applications:
     <div id="detections"></div>
 
     <script>
+      // birdImage.url is a path on the BirdNET-Go instance, so it has to be resolved
+      // against the same base URL the stream itself came from.
+      const BIRDNET_BASE_URL = "http://localhost:8080";
       const eventSource = new EventSource(
-        "http://localhost:8080/api/v2/detections/stream",
+        `${BIRDNET_BASE_URL}/api/v2/detections/stream`,
       );
       const detectionsDiv = document.getElementById("detections");
 
@@ -2940,7 +3156,7 @@ Perfect for web dashboards or browser-based applications:
                  <p>Confidence: ${(detection.confidence * 100).toFixed(1)}%</p>
                  <p>Time: ${detection.time}</p>
                  <p>Source: ${detection.source}</p>
-                 ${detection.birdImage?.url ? `<img src="${detection.birdImage.url}" alt="${detection.commonName}" style="max-width: 200px;">` : ""}
+                 ${detection.birdImage?.url ? `<img src="${BIRDNET_BASE_URL}${detection.birdImage.url}" alt="${detection.commonName}" style="max-width: 200px;" onerror="this.style.display='none'">` : ""}
              `;
 
         // Add to top of list

@@ -1,3 +1,6 @@
+<!-- wiki-sync:managed -->
+> **This page is generated.** It is published automatically from [`doc/wiki/realtime-analysis.md`](https://github.com/tphakala/birdnet-go/blob/main/doc/wiki/realtime-analysis.md) in the BirdNET-Go repository. Do not edit it here; changes are overwritten on the next sync. To propose a change, open a pull request against the source file.
+
 Real-time analysis requires an audio capture device from which audio is ingested for analysis. The input audio format should be 16-bit, 48000 Hz. Stereo input is acceptable, as it is downmixed to one channel within BirdNET-Go. Mismatching capture settings may reduce the accuracy of the analysis.
 
 Real-time analysis is conducted by loading PCM audio into a memory buffer. This buffer is then accessed every 1.5 seconds by a dedicated thread, which continues until there are 3 seconds of unprocessed audio accumulated. These 3-second audio segments are subsequently fed into the BirdNET model for analysis. This process repeats continuously until the application is terminated.
@@ -27,7 +30,7 @@ For Linux users, the PulseAudio backend is recommended. Additionally, Linux dist
 
 Make sure Pulse Audio is installed on your system and set Pulse Audio to output 16bit 48000 hz audio by editing **/etc/pulse/daemon.conf** to contain following
 
-```
+```ini
 default-sample-format = s16le
 default-sample-rate = 48000
 ```
@@ -40,7 +43,7 @@ Make sure that recording device is set to 16 bit 48000 Hz mode, 2 channel source
 
 ## Node and BirdNET settings
 
-```
+```yaml
 node:
   name: BirdNET-Go
   locale: en
@@ -50,13 +53,13 @@ node:
 
 Value of (**node name**) is saved in database for each detection which allows identifying source node in multi node setups sharing same database.
 
-Setting (**node locale**) controls which translations are used for common names of birds in output. Valid locales are documented here [Supported Locales](https://github.com/tphakala/birdnet-go/wiki/BirdNET%E2%80%90Go-Guide#supported-locales-for-species-labels)
+Setting (**node locale**) controls which translations are used for common names of birds in output. Valid locales are documented here [Supported Languages](BirdNET-Go-Guide#supported-languages-for-species-labels)
 
 Setting (**node threads**) controls the number of CPU threads used by the TensorFlow Lite runtime. A setting of 0 utilizes all available CPU threads. Valid values range from 1 to the number of CPU cores on the system. If the value exceeds the number of CPU cores available on the system, it is capped at the system's CPU count.
 
 Setting (**node timeas24h: true**) ensures that output timestamps are in the 24-hour format. Setting it to false is intended to use the 12-hour format, but this feature is not yet implemented.
 
-```
+```yaml
 birdnet:
   sensitivity: 1.0
   threshold: 0.75
@@ -77,7 +80,7 @@ The (**birdnet latitude**) and (**birdnet longitude**) settings enable location-
 
 Configuration file has few settings which controls output of real-time detection results
 
-```
+```yaml
 realtime:
   interval: 15
   processingtime: false
@@ -98,7 +101,7 @@ Setting (**audioexport enabled: true**) allows 3-second audio clips containing i
 
 Setting (**log enabled: true**) saves the timestamp and common name of identified birds to a log file, which can be used as a chat log overlay in OBS. 
 
-```
+```yaml
 output:
   file:
     enabled: false
@@ -126,7 +129,7 @@ BirdNET-Go supports BirdWeather API for uploading captured audio clips and BirdN
 
 For Birdweather API access you need a token which can be requested by email from tim@birdweather.com. You can use following template for token request
 
-```
+```text
 Hi, Tim, and thank you so much for BirdWeather.com!
 
 Below is the information I would like to use to request a BirdWeather ID

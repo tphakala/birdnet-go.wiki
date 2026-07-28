@@ -1,5 +1,8 @@
 # Training a Custom BirdNET Classifier
 
+<!-- wiki-sync:managed -->
+> **This page is generated.** It is published automatically from [`doc/wiki/training-a-custom-classifier.md`](https://github.com/tphakala/birdnet-go/blob/main/doc/wiki/training-a-custom-classifier.md) in the BirdNET-Go repository. Do not edit it here; changes are overwritten on the next sync. To propose a change, open a pull request against the source file.
+
 This guide explains how to train a custom BirdNET classifier for detecting specific sounds using the BirdNET Analyzer GUI. In this example, we'll demonstrate training a classifier specifically for dog bark sounds. By improving dog bark detection, we reduce the possibility of false positive matches where dog barks might be incorrectly identified as bird sounds (such as owl hoots or other similar vocalizations). The same process applies to any custom sound classification.
 
 ## Prerequisites
@@ -43,7 +46,7 @@ The Background folder should contain:
 
 Here's an example of a complete training data folder structure with multiple classes:
 
-![Complete folder structure for BirdNET training](images/2025-08-30_19-25-36_folder_structure.PNG)
+![Complete folder structure for BirdNET training](https://raw.githubusercontent.com/tphakala/birdnet-go/main/doc/wiki/images/2025-08-30_19-25-36_folder_structure.PNG)
 
 The structure includes:
 
@@ -82,11 +85,11 @@ _Personal preference note: I use uncompressed FLAC files as they provide the bes
 
 Most audio editors display audio as waveforms by default:
 
-![Audio editor in waveform view (incorrect for this task)](images/2025-08-30_18-57-46_waveform.PNG)
+![Audio editor in waveform view (incorrect for this task)](https://raw.githubusercontent.com/tphakala/birdnet-go/main/doc/wiki/images/2025-08-30_18-57-46_waveform.PNG)
 
 However, for this task, you should use **spectrogram view** instead. The spectrogram provides a visual representation of frequency content over time, making it easier to identify and isolate specific sounds:
 
-![Audio editor in spectrogram view (correct for this task)](images/2025-08-30_18-58-08_spectrogram.PNG)
+![Audio editor in spectrogram view (correct for this task)](https://raw.githubusercontent.com/tphakala/birdnet-go/main/doc/wiki/images/2025-08-30_18-58-08_spectrogram.PNG)
 
 In the spectrogram view, different sounds appear as distinct patterns:
 
@@ -108,47 +111,47 @@ The negative matches are all portions of the audio that do NOT contain your targ
 
 1. **Identify dog barks** in the spectrogram view
 
-![Dog bark visible in spectrogram](images/2025-08-30_19-00-58_dog_bark.PNG)
+![Dog bark visible in spectrogram](https://raw.githubusercontent.com/tphakala/birdnet-go/main/doc/wiki/images/2025-08-30_19-00-58_dog_bark.PNG)
 
 2. **Delete the dog bark segments** to isolate only the background/negative audio
 
-![Deleting dog bark segments](images/2025-08-30_19-01-29_2_dog_barks_being_deleted.PNG)
+![Deleting dog bark segments](https://raw.githubusercontent.com/tphakala/birdnet-go/main/doc/wiki/images/2025-08-30_19-01-29_2_dog_barks_being_deleted.PNG)
 
 3. **Combine the remaining segments** into a continuous audio track without any dog barks - in this example selected part will be exported as negative sample
 
-![Continuous clip without dog barks](images/2025-08-30_19-02-01_continous_clip_of_no_dog_bark.PNG)
+![Continuous clip without dog barks](https://raw.githubusercontent.com/tphakala/birdnet-go/main/doc/wiki/images/2025-08-30_19-02-01_continous_clip_of_no_dog_bark.PNG)
 
 4. **Export the audio** using your audio editor's export function
 
-![Exporting audio](images/2025-08-30_19-02-25_export_audio.PNG)
+![Exporting audio](https://raw.githubusercontent.com/tphakala/birdnet-go/main/doc/wiki/images/2025-08-30_19-02-25_export_audio.PNG)
 
 5. **Save to the negative folder** (e.g., `-Dog_Dog` or `Background` folder)
 
-![Saving to negative folder](images/2025-08-30_19-02-57_save_to_negative_folder.PNG)
+![Saving to negative folder](https://raw.githubusercontent.com/tphakala/birdnet-go/main/doc/wiki/images/2025-08-30_19-02-57_save_to_negative_folder.PNG)
 
 ## Step 2: Configure BirdNET Analyzer
 
 Launch the BirdNET Analyzer GUI and navigate to the **Train** tab:
 
-![BirdNET Analyzer Train tab](images/2025-08-30_19-08-07_birdnet_analyzer_gui_train.PNG)
+![BirdNET Analyzer Train tab](https://raw.githubusercontent.com/tphakala/birdnet-go/main/doc/wiki/images/2025-08-30_19-08-07_birdnet_analyzer_gui_train.PNG)
 
 ### Training Configuration
 
 Configure the following settings:
 
-| Parameter | Value | Description |
-|-----------|-------|-------------|
-| **Input folder** | Select your training data folder | Contains both positive and negative sample folders |
-| **Output folder** | Choose destination for classifier | Where the trained model will be saved |
-| **Classifier name** | e.g., "my_custom_classifier" | Name for your custom classifier file |
-| **Upsampling ratio** | 0.4 | Balances class distribution |
-| **Hidden units** | 2048 | Network complexity parameter |
-| **Use mixup** | Enabled | Data augmentation technique |
-| **Crop mode** | Segments | Allows training with continuous audio |
-| **Overlap** | 1.0 | Increases training data through overlapping |
-| **Model save** | Append | Adds to existing model |
+| Parameter            | Value                             | Description                                        |
+| -------------------- | --------------------------------- | -------------------------------------------------- |
+| **Input folder**     | Select your training data folder  | Contains both positive and negative sample folders |
+| **Output folder**    | Choose destination for classifier | Where the trained model will be saved              |
+| **Classifier name**  | e.g., "my_custom_classifier"      | Name for your custom classifier file               |
+| **Upsampling ratio** | 0.4                               | Balances class distribution                        |
+| **Hidden units**     | 2048                              | Network complexity parameter                       |
+| **Use mixup**        | Enabled                           | Data augmentation technique                        |
+| **Crop mode**        | Segments                          | Allows training with continuous audio              |
+| **Overlap**          | 1.0                               | Increases training data through overlapping        |
+| **Model save**       | Append                            | Adds to existing model                             |
 
-![Training configuration settings](images/2025-08-30_19-09-58_birdnet_analyzer_gui_values.PNG)
+![Training configuration settings](https://raw.githubusercontent.com/tphakala/birdnet-go/main/doc/wiki/images/2025-08-30_19-09-58_birdnet_analyzer_gui_values.PNG)
 
 ### Key Parameters Explained
 

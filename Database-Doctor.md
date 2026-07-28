@@ -1,5 +1,8 @@
 # Database Doctor
 
+<!-- wiki-sync:managed -->
+> **This page is generated.** It is published automatically from [`doc/wiki/database-doctor.md`](https://github.com/tphakala/birdnet-go/blob/main/doc/wiki/database-doctor.md) in the BirdNET-Go repository. Do not edit it here; changes are overwritten on the next sync. To propose a change, open a pull request against the source file.
+
 The Database Doctor is a standalone diagnostic and repair tool for BirdNET-Go SQLite databases. Run it outside the application to identify and fix database issues that prevent startup after upgrading between nightly builds.
 
 **Requirements:** Python 3.9+ (no additional packages needed)

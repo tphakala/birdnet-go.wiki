@@ -1,10 +1,13 @@
+<!-- wiki-sync:managed -->
+> **This page is generated.** It is published automatically from [`doc/wiki/file-analysis.md`](https://github.com/tphakala/birdnet-go/blob/main/doc/wiki/file-analysis.md) in the BirdNET-Go repository. Do not edit it here; changes are overwritten on the next sync. To propose a change, open a pull request against the source file.
+
 File analysis is enabled by **file** flag, you can define additional options such as BirdNET detection threshold, sensitivity or number of CPU threads used by tflite. Default format for file analysis results is Raven table and output is saved in _output/inputfilename.wav.txt_.
 
 File analysis works best with WAV files which are recorded in 48k sample rate, BirdNET-Go has very simple resampling algorithm which allows ingestion of audio files with alternative sample rates but detection accuracy will be degraded. Input file bit depths of 16, 24 and 32 (int) are supported.
 
 Running a file analysis for single file
 
-```
+```text
 raspberry$ ./birdnet-go file soundscape.wav --threshold 0.1
 Read config file: /etc/birdnet-go/config.yaml
 BirdNET GLOBAL 6K V2.4 FP32 model initialized, using 4 threads of available 4 CPUs
@@ -14,7 +17,7 @@ Output written to output/soundscape.wav.txt
 
 Default Raven table output
 
-```
+```text
 raspberry$ cat output/soundscape.wav.txt
 Selection       View    Channel Begin File      Begin Time (s)  End Time (s)    Low Freq (Hz)   High Freq (Hz)  Species Code    Common Name     Confidence
 1       Spectrogram 1   1       soundscape.wav  0.0     3.0     0       15000   bkcchi  Black-capped Chickadee  0.9016

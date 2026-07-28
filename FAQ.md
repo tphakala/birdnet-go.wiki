@@ -1,6 +1,9 @@
 # Frequently Asked Questions
 
-Common questions, problems, and fixes for BirdNET-Go. For step-by-step guides see the [Installation Guide](installation.md), [Recommended Hardware](hardware.md), [RTSP Troubleshooting](https://github.com/tphakala/birdnet-go/blob/main/doc/wiki/rtsp-troubleshooting.md), [Detection Pipeline](detection-pipeline.md), and [Remote Access / Cloudflare Tunnel](cloudflare_tunnel_guide.md).
+<!-- wiki-sync:managed -->
+> **This page is generated.** It is published automatically from [`doc/wiki/faq.md`](https://github.com/tphakala/birdnet-go/blob/main/doc/wiki/faq.md) in the BirdNET-Go repository. Do not edit it here; changes are overwritten on the next sync. To propose a change, open a pull request against the source file.
+
+Common questions, problems, and fixes for BirdNET-Go. For step-by-step guides see the [Installation Guide](installation), [Recommended Hardware](hardware), [RTSP Troubleshooting](rtsp-troubleshooting), [Detection Pipeline](detection-pipeline), and [Remote Access / Cloudflare Tunnel](cloudflare_tunnel_guide).
 
 If your problem isn't covered here, generate a support dump from **Settings > Support** (it bundles your config and logs) and open a [discussion](https://github.com/tphakala/birdnet-go/discussions) or [issue](https://github.com/tphakala/birdnet-go/issues).
 
@@ -22,11 +25,11 @@ Re-run `install.sh` as your normal user and choose **"Check for updates"** (opti
 
 ### My detection history is empty after an update
 
-The app opened a fresh, empty database instead of your real one. Your old detections are still in `birdnet.db`, do not delete it. This is usually caused by the data directory not being where the app expected (often the sudo-vs-normal-user issue above). Run the [Database Doctor](https://github.com/tphakala/birdnet-go/wiki/Database-Doctor): diagnose, then `--fix` (it backs up the DB first).
+The app opened a fresh, empty database instead of your real one. Your old detections are still in `birdnet.db`, do not delete it. This is usually caused by the data directory not being where the app expected (often the sudo-vs-normal-user issue above). Run the [Database Doctor](Database-Doctor): diagnose, then `--fix` (it backs up the DB first).
 
 ### Does install.sh work on macOS?
 
-No. `install.sh` supports Debian, Ubuntu, and Raspberry Pi OS only. Use a manual binary install on macOS (see the [Installation Guide](installation.md)).
+No. `install.sh` supports Debian, Ubuntu, and Raspberry Pi OS only. Use a manual binary install on macOS (see the [Installation Guide](installation)).
 
 ### I installed as root. How do I move to a normal user without losing data?
 
@@ -64,7 +67,7 @@ Fill in the **Name** field for the source. Save stays disabled until the source 
 
 ### Which microphone should I use?
 
-See [Recommended Hardware](hardware.md). Popular community choices: a Clippy/Primo EM272 capsule on a cheap USB sound card for birds, and an AudioMoth (in USB-mic firmware) for bats and ultrasonic work. Keep the mic out of direct rain and protect it from insects; the AudioMoth case is splashproof, not waterproof.
+See [Recommended Hardware](hardware). Popular community choices: a Clippy/Primo EM272 capsule on a cheap USB sound card for birds, and an AudioMoth (in USB-mic firmware) for bats and ultrasonic work. Keep the mic out of direct rain and protect it from insects; the AudioMoth case is splashproof, not waterproof.
 
 ### Can I save recordings to an external USB drive?
 
@@ -72,7 +75,7 @@ Yes. Set an absolute path in **Settings > Audio > Export > Clips Folder** (e.g. 
 
 ## RTSP cameras and streams
 
-See [RTSP Troubleshooting](https://github.com/tphakala/birdnet-go/blob/main/doc/wiki/rtsp-troubleshooting.md) for the full guide.
+See [RTSP Troubleshooting](rtsp-troubleshooting) for the full guide.
 
 ### My stream works in VLC but BirdNET-Go shows it as "Unknown" or "Unhealthy"
 
@@ -111,7 +114,7 @@ Point BirdNET-Go at `rtsp://<pi-ip>:8554/stream`. Prefer PCM over MP3 for better
 
 ## Models and detection (multi-model)
 
-See the [Detection Pipeline](detection-pipeline.md) for how audio flows through multiple models.
+See the [Detection Pipeline](detection-pipeline) for how audio flows through multiple models.
 
 ### What models are available and how do I use more than one?
 
@@ -156,7 +159,11 @@ They were intentionally removed from the UI. They are values that should be left
 
 ### The model download fails (e.g. Hugging Face is blocked here)
 
-You can install a model manually. The exact names matter: the folder must be `perch-v2`, the model file `perch_v2.onnx`, and a `perch_v2_labels.txt` alongside it (rename Hugging Face's `labels.txt`). Place the folder under your models directory (logged at startup as `models_dir=...`). The mirror `hf-mirror.com` uses the same path layout.
+Point the downloads at a mirror. Go to **Settings > Analysis > Models > Download Source** and set the endpoint to `https://hf-mirror.com`, which serves the same path layout. It applies to the next download, so no restart is needed, and you can then install models from the gallery as normal. If you already set the `HF_ENDPOINT` environment variable for the Hugging Face Python tooling, BirdNET-Go picks that up automatically and you do not need to fill the field in.
+
+A value that is not a valid `http` or `https` address is ignored and the default host is used instead; you will see a warning about it at startup.
+
+Failing that, you can still install a model manually. The exact names matter: the folder must be `perch-v2`, the model file `perch_v2.onnx`, and a `perch_v2_labels.txt` alongside it (rename Hugging Face's `labels.txt`). Place the folder under your models directory (logged at startup as `models_dir=...`).
 
 ## Improving accuracy and reducing false positives
 
@@ -185,7 +192,7 @@ A fix changed `birdnet.threads: 0` to mean "use all CPU cores" (it was previousl
 
 ### Is a Raspberry Pi Zero 2 W enough?
 
-It is marginal and RAM-limited; it cannot run the Perch or bat models, and is not recommended for new deployments. It works well as a dedicated RTSP mic feeding a Pi 4/5 that does the inference. If you do run it standalone, use Pi OS Lite, avoid RTSP/live streaming, and enable spectrogram pre-rendering. For sizing, run `birdnet-go benchmark` (rough BirdNET 2.4 throughput: Pi 4B ~6 inferences/s, Pi 5 ~11/s). See [Recommended Hardware](hardware.md).
+It is marginal and RAM-limited; it cannot run the Perch or bat models, and is not recommended for new deployments. It works well as a dedicated RTSP mic feeding a Pi 4/5 that does the inference. If you do run it standalone, use Pi OS Lite, avoid RTSP/live streaming, and enable spectrogram pre-rendering. For sizing, run `birdnet-go benchmark` (rough BirdNET 2.4 throughput: Pi 4B ~6 inferences/s, Pi 5 ~11/s). See [Recommended Hardware](hardware).
 
 ## Migrating from BirdNET-Pi
 
@@ -205,13 +212,13 @@ Keep your SQLite database in place, enable MySQL in config, and start BirdNET-Go
 
 ### Startup fails after an upgrade with a database/schema error
 
-Use the [Database Doctor](https://github.com/tphakala/birdnet-go/wiki/Database-Doctor) to diagnose and `--fix` (it backs up first). Don't drop tables yourself, several hold real data.
+Use the [Database Doctor](Database-Doctor) to diagnose and `--fix` (it backs up first). Don't drop tables yourself, several hold real data.
 
 ## Remote access, TLS, and authentication
 
 ### What's the recommended way to expose BirdNET-Go to the internet?
 
-Put it behind a reverse proxy (or a [Cloudflare Tunnel](cloudflare_tunnel_guide.md)) that terminates TLS, and point the proxy at BirdNET-Go's plain HTTP port. Don't have BirdNET-Go handle certificates itself when it is behind a proxy.
+Put it behind a reverse proxy (or a [Cloudflare Tunnel](cloudflare_tunnel_guide)) that terminates TLS, and point the proxy at BirdNET-Go's plain HTTP port. Don't have BirdNET-Go handle certificates itself when it is behind a proxy.
 
 ### Behind my own reverse proxy, audio won't play or the live spectrogram is blank
 
@@ -243,10 +250,6 @@ Put a reverse proxy in front (it can serve on port 80/443 and proxy to 8080). in
 ### My Home Assistant MQTT sensors stay "Unknown"
 
 MQTT discovery messages are retained by the broker, so after updating you need to republish them: **Settings > Integrations > MQTT > Send Discovery** (or restart BirdNET-Go) once your streams are registered. MQTT TLS certificates (CA/client cert/key) are uploaded through that same MQTT settings page.
-
-### BirdWeather test fails with "FFmpeg not available"
-
-BirdWeather uploads need FFmpeg. The official Docker image includes it, so this error means you are on a custom image or a native install without FFmpeg, install it, use the official image, or enable the native FLAC encoder.
 
 ### Push notifications never arrive even though the test works
 

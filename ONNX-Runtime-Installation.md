@@ -1,5 +1,8 @@
 # ONNX Runtime Installation Guide
 
+<!-- wiki-sync:managed -->
+> **This page is generated.** It is published automatically from [`doc/wiki/onnx-runtime-installation.md`](https://github.com/tphakala/birdnet-go/blob/main/doc/wiki/onnx-runtime-installation.md) in the BirdNET-Go repository. Do not edit it here; changes are overwritten on the next sync. To propose a change, open a pull request against the source file.
+
 ONNX Runtime is a shared library required by BirdNET-Go for neural network inference. It powers the BirdNET v2.4 classifier, Perch v2 embeddings, BattyBirdNET bat detection, range filtering, and BirdNET Geomodel features.
 
 > **Note:** ONNX Runtime will become the sole inference backend in a future release. TensorFlow Lite support is being phased out. If you are setting up a new installation, only ONNX Runtime is needed going forward.
@@ -87,13 +90,14 @@ C:\BirdNET-Go\
   onnxruntime.dll
 ```
 
-If you want to run `birdnet-go.exe` from any directory, copy the DLL to a location in your system PATH:
+If you want to run `birdnet-go.exe` from any directory, keep the DLL in a dedicated folder and add that folder to your user `PATH`. Avoid copying the DLL into `C:\Windows\System32`: that is a global, system-wide install that affects every application and is easy to get wrong.
 
 ```powershell
-copy onnxruntime.dll C:\Windows\System32\
+# Example: keep onnxruntime.dll in C:\BirdNET-Go and add that folder to PATH
+[Environment]::SetEnvironmentVariable("PATH", "$env:PATH;C:\BirdNET-Go", "User")
 ```
 
-This requires Administrator privileges.
+This updates your user `PATH` only and does not require Administrator privileges. Open a new terminal afterwards for the change to take effect.
 
 ## Manual Download
 
