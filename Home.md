@@ -55,6 +55,7 @@ Welcome to the BirdNET-Go documentation. This index will help you navigate throu
 ## Troubleshooting & Support
 
 - [Frequently Asked Questions](FAQ) - Common questions, problems, and quick fixes
+- [install.sh Troubleshooting](installation#troubleshooting-installsh) - Fixing installer failures (systemd, Docker access, WSL)
 - [RTSP Troubleshooting](rtsp-troubleshooting) - Comprehensive guide for RTSP camera issues and configuration
 - [Docker Troubleshooting](BirdNET-Go-Guide#docker-installation-troubleshooting) - Resolving common Docker issues
 - [Support Script](BirdNET-Go-Guide#support-script) - Generating diagnostic information
