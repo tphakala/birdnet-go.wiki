@@ -11,11 +11,13 @@ Welcome to the BirdNET-Go documentation. This index will help you navigate throu
 - [BirdNET-Go Guide](BirdNET-Go-Guide) - Overview and basic concepts
 - [Installation Guide](installation) - Comprehensive installation instructions for all methods
 - [Recommended Hardware](hardware) - Hardware recommendations for optimal performance
+- [Ultrasonic Microphones](ultrasonic-microphones) - USB and XLR ultrasonic microphone options and audio interfaces for bat detection
+- [Audio Formats](audio-formats) - Supported clip and input formats, recommendations, and ultrasonic bat settings
 
 ## Installation Methods
 
 - [Docker Installation (Linux)](installation#recommended-method-installsh-linux) - Using the automated `install.sh` script
-- [Docker Compose Installation](docker_compose_guide) - Setting up BirdNET-Go with Docker Compose
+- [Docker Compose Installation](docker_compose_guide) - Setting up BirdNET-Go with Docker Compose or Portainer (host networking recommended for new installs)
 - [Manual Docker Installation](installation#manual-docker-installation-advanced-linux-only) - Advanced Docker setup
 - [Manual Binary Installation](installation#manual-binary-installation-all-platforms) - Windows, macOS, and Linux binary installation
 
