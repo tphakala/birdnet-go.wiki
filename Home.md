@@ -5,6 +5,10 @@
 
 Welcome to the BirdNET-Go documentation. This index will help you navigate through all available resources for installing, configuring, and using BirdNET-Go.
 
+## Powered by BirdNET
+
+BirdNET-Go is an independent project and is not BirdNET. It is powered by [BirdNET](https://birdnet.cornell.edu/) models developed by the [BirdNET team](https://github.com/birdnet-team) at the K. Lisa Yang Center for Conservation Bioacoustics at the Cornell Lab of Ornithology in collaboration with Chemnitz University of Technology.
+
 ## Getting Started
 
 - [Frequently Asked Questions](FAQ) - Common questions, problems, and quick fixes
@@ -31,6 +35,7 @@ Welcome to the BirdNET-Go documentation. This index will help you navigate throu
 - [OpenVINO Acceleration](OpenVINO-Acceleration) - Enabling Intel iGPU offload and OpenVINO CPU acceleration on containers and native installs
 - [BirdNET Detection Pipeline](BirdNET-Go-Guide#birdnet-detection-pipeline) - Understanding how settings affect detections
 - [BirdNET Range Filter](BirdNET-Go-Guide#birdnet-range-filter) - Location and time-based species filtering
+- [Training a Custom Classifier](Training-a-Custom-Classifier) - Training and using a custom classifier model
 - [Web Dashboard](BirdNET-Go-Guide#web-dashboard) - Using the visualization dashboard
 - [Remote Internet Access](cloudflare_tunnel_guide) - Exposing BirdNET-Go to the internet securely
 - [Weather Integration](BirdNET-Go-Guide#weather-integration) - Connecting to weather data providers
@@ -45,6 +50,7 @@ Welcome to the BirdNET-Go documentation. This index will help you navigate throu
 - [Discord Setup Guide](BirdNET-Go-Guide#discord-setup-guide) - Step-by-step Discord webhook configuration with rich embeds
 - [MQTT Integration](BirdNET-Go-Guide#integration-options) - Connecting to IoT systems
 - [BirdWeather API](BirdNET-Go-Guide#integration-options) - Sharing data with BirdWeather.com
+- [Security Guide](security) - Authentication, TLS, OIDC/SSO, and hardening
 - [Authentication](cloudflare_tunnel_guide#enabling-authentication) - Securing your BirdNET-Go instance
 - [Cloudflare Tunnel Setup](cloudflare_tunnel_guide) - Detailed guide for secure internet access
 
@@ -57,6 +63,7 @@ Welcome to the BirdNET-Go documentation. This index will help you navigate throu
 ## Troubleshooting & Support
 
 - [Frequently Asked Questions](FAQ) - Common questions, problems, and quick fixes
+- [Database Doctor](Database-Doctor) - Diagnosing and repairing database issues
 - [install.sh Troubleshooting](installation#troubleshooting-installsh) - Fixing installer failures (systemd, Docker access, WSL)
 - [RTSP Troubleshooting](rtsp-troubleshooting) - Comprehensive guide for RTSP camera issues and configuration
 - [Docker Troubleshooting](BirdNET-Go-Guide#docker-installation-troubleshooting) - Resolving common Docker issues
@@ -72,3 +79,4 @@ Welcome to the BirdNET-Go documentation. This index will help you navigate throu
 - [Range Filter Commands](BirdNET-Go-Guide#inspection-and-debugging) - CLI commands for inspecting range filter results
 - [Supported Languages](BirdNET-Go-Guide#supported-languages-for-species-labels) - Language options for species labels
 - [Log Rotation](BirdNET-Go-Guide#log-rotation) - Managing log files
+- [Building from Source](building) - Compiling BirdNET-Go and setting up a development environment
